@@ -5,6 +5,7 @@ import { CONFIG } from './config.js';
 import { formatAmount, normalizeNumber } from './link.js';
 import { validId, validKey, expressSave, expressProfileSave, expressGet, expressOrder, expressOrders } from './api.js';
 import { drawQr } from './qr.js';
+import { openBannerStudio } from './banner.js';
 
 const $ = (id) => document.getElementById(id);
 const MAX = CONFIG.express.maxProducts;
@@ -235,6 +236,8 @@ function setupVendor() {
   for (const id of Object.values(PF)) $(id).addEventListener('input', syncProfile);
   $('xp-banner-pick').onclick = () => $('xp-banner-file').click();
   $('xp-banner-del').onclick = () => { keepProfile({ bn: '' }); paintBanner(''); };
+  const aiConf = () => { const s = saved(); return CONFIG.ai?.url && validId(s.id) && validKey(s.key) ? { url: CONFIG.ai.url, id: s.id, key: s.key } : null; };
+  $('xp-banner-tpl').onclick = () => openBannerStudio({ t: clean(ctx.fields.n.value), s: clean($('xp-slogan').value), ai: aiConf() }, (bn) => { keepProfile({ bn }); paintBanner(bn); });
   $('xp-banner-file').addEventListener('change', async (e) => {
     const f = e.target.files && e.target.files[0];
     e.target.value = '';

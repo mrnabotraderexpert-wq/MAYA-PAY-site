@@ -586,3 +586,12 @@ input:focus, select:focus { border-color: var(--navy); outline: 3px solid rgba(2
 #view-report textarea { width: 100%; padding: 12px 14px; border: 2px solid #D3DCF1; border-radius: 16px; font: inherit; font-size: 1.02rem; color: var(--navy); resize: vertical; }
 #view-report .field { text-align: left; margin: 12px 0 0; }
 #view-report #r-send { margin-top: 14px; }
+
+/* Créateur de bannière (Maya Express) */
+.bs { position: fixed; inset: 0; z-index: 60; background: rgba(10, 31, 77, .55); display: flex; align-items: flex-end; justify-content: center; }
+.bs-box { background: var(--card); width: 100%; max-width: 560px; max-height: 92vh; overflow: auto; border-radius: 16px 16px 0 0; padding: 14px; }
+.bs-prev svg { display: block; width: 100%; height: auto; aspect-ratio: 8 / 3; border-radius: 12px; }
+.bs-chips { display: flex; gap: 6px; overflow-x: auto; padding: 6px 0; }
+.bs-chip { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--ink); font: inherit; font-size: 14px; cursor: pointer; }
+.bs-chip[aria-pressed="true"] { background: var(--navy); border-color: var(--navy); color: #fff; }
+.bs-dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
