@@ -1292,8 +1292,25 @@ $('pay-report').addEventListener('click', (e) => {
 
 /* ---------- PWA ---------- */
 let installEvent;
-addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvent = e; $('install').hidden = false; });
+// Sur Android hors application : « Installer l'application » télécharge MAYA-PAY.apk (pas l'installation Chrome/PWA).
+const apkInstall = () => Boolean(CONFIG.app?.apkUrl) && /Android/i.test(navigator.userAgent) && !inApp();
+if (apkInstall()) $('install').hidden = false;
+addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  installEvent = e;
+  if (!apkInstall()) $('install').hidden = false;
+});
 $('install').addEventListener('click', async () => {
+  if (apkInstall()) {
+    const a = document.createElement('a');
+    a.href = CONFIG.app.apkUrl;
+    a.download = 'MAYA-PAY.apk';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setMenu(false);
+    return;
+  }
   if (!installEvent) return;
   installEvent.prompt();
   await installEvent.userChoice;
