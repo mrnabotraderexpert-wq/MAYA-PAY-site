@@ -95,7 +95,7 @@ const field = (label, input) => { const f = mk('div', 'field'), lb = mk('label',
 const input = (id, ph, max) => { const i = mk('input'); i.id = id; i.type = 'text'; i.maxLength = max; i.placeholder = ph; i.autocomplete = 'off'; return i; };
 
 // Image (photo du vendeur ou image dessinée par l'IA) → JPEG 8:3 pour le fond de la bannière, traitée sur le téléphone.
-function fitImage(src) {
+export function fitImage(src) {
   return new Promise((res, rej) => {
     const im = new Image();
     im.onerror = () => rej(new Error('decode'));
@@ -113,7 +113,7 @@ function fitImage(src) {
     im.src = src;
   });
 }
-function readPhoto(file) {
+export function readPhoto(file) {
   return new Promise((res, rej) => {
     if (!file || !/^image\//.test(file.type) || file.size > 15e6) return rej(new Error('type'));
     const fr = new FileReader();
@@ -183,11 +183,11 @@ export function openBannerStudio(init, done) {
           else extra = ' (image indisponible pour le moment)';
         }
         msg.textContent = (d.reply || 'Fait.') + extra; sync(); go.disabled = false; return;
-      } catch (e) { pre = (e.code === 'limit' ? 'Limite du jour atteinte pour l’IA.' : 'L’IA ne répond pas.') + ' Assistant local : '; }
+      } catch (e) { pre = e.code === 'limit' ? 'Limite du jour atteinte pour l’IA. ' : ''; }
       go.disabled = false;
     }
     const [n, ch] = applyRequest(q, o); o = n;
-    msg.textContent = pre + (ch.length ? 'Fait : ' + ch.join(', ') + '.' : 'Je n’ai pas compris. Essayez une couleur, un titre entre guillemets, un pourcentage ou un type de produit.');
+    msg.textContent = pre + (ch.length ? 'C’est fait.' : 'Je n’ai pas compris. Précisez votre demande : une couleur, un titre entre guillemets, un pourcentage ou un type de produit.');
     sync();
   };
   plus.onclick = () => file.click();
@@ -207,8 +207,9 @@ export function openBannerStudio(init, done) {
     err.textContent = ''; ok.disabled = true;
     try { done(await toJpeg(o)); close(); } catch { err.textContent = 'La bannière n’a pas pu être créée. Réessayez.'; ok.disabled = false; }
   };
-  box.append(prev, mk('p', 'hint', 'Écrivez ce que vous voulez, ajoutez une photo avec +, ou choisissez une mise en page et des couleurs.'), comp, ...(init.ai ? [aiLab, imgLab] : []), msg, rowL, rowP,
-    field('Titre', t), field('Sous-titre', s), field('Badge', b), err, ok, no);
+  const manual = mk('details', 'bs-manual');
+  manual.append(mk('summary', null, 'Réglages manuels (facultatif)'), rowL, rowP, field('Titre', t), field('Sous-titre', s), field('Badge', b));
+  box.append(prev, mk('p', 'hint', 'Écrivez ce que vous voulez et ajoutez une photo avec +. Mises en page, couleurs et textes sont réglés pour vous ; vous pouvez les modifier à la main plus bas.'), comp, ...(init.ai ? [aiLab, imgLab] : []), msg, manual, err, ok, no);
   back.append(box); document.body.append(back); document.addEventListener('keydown', esc2);
   sync(); ia.focus();
 }

@@ -5,7 +5,7 @@ import { CONFIG } from './config.js';
 import { formatAmount, normalizeNumber } from './link.js';
 import { validId, validKey, expressSave, expressProfileSave, expressGet, expressOrder, expressOrders } from './api.js';
 import { drawQr } from './qr.js';
-import { openBannerStudio } from './banner.js';
+import { openShopAi } from './shop-ai.js';
 
 const $ = (id) => document.getElementById(id);
 const MAX = CONFIG.express.maxProducts;
@@ -175,7 +175,7 @@ function paintBanner(bn) {
   if (ok) img.src = bn; else img.removeAttribute('src');
   img.hidden = !ok;
   $('xp-banner-del').hidden = !ok;
-  $('xp-banner-pick').textContent = ok ? 'Changer la bannière' : 'Choisir une bannière';
+  $('xp-banner-pick').textContent = ok ? 'Changer la bannière' : 'Importer une bannière';
 }
 function fillProfile(p) {
   for (const [k, id] of Object.entries(PF)) $(id).value = String(p[k] ?? '');
@@ -237,7 +237,34 @@ function setupVendor() {
   $('xp-banner-pick').onclick = () => $('xp-banner-file').click();
   $('xp-banner-del').onclick = () => { keepProfile({ bn: '' }); paintBanner(''); };
   const aiConf = () => { const s = saved(); return CONFIG.ai?.url && validId(s.id) && validKey(s.key) ? { url: CONFIG.ai.url, id: s.id, key: s.key } : null; };
-  $('xp-banner-tpl').onclick = () => openBannerStudio({ t: clean(ctx.fields.n.value), s: clean($('xp-slogan').value), ai: aiConf() }, (bn) => { keepProfile({ bn }); paintBanner(bn); });
+  const SOC = { facebook: ['xp-facebook', 'https://facebook.com/', 'Facebook'], instagram: ['xp-instagram', 'https://instagram.com/', 'Instagram'], tiktok: ['xp-tiktok', 'https://tiktok.com/@', 'TikTok'] };
+  const put = (id, v) => { const el = $(id); if (el.value !== v) { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); } };
+  // Remplit directement les champs du profil (revérifiés) : l'enregistrement se fait à la fermeture de la discussion.
+  const setFields = (set) => {
+    const got = [];
+    const sl = clean(set.slogan).slice(0, 80), ci = clean(set.city).slice(0, 60), wa = String(set.whatsapp ?? '').replace(/\D/g, '');
+    if (sl) { put('xp-slogan', sl); got.push('slogan'); }
+    if (ci) { put('xp-city', ci); got.push('ville'); }
+    if (/^[0-9]{8,15}$/.test(wa)) { put('xp-whatsapp', wa.length === 11 && wa.startsWith('223') ? wa.slice(3) : wa); got.push('WhatsApp'); }
+    for (const [k, [id, base, label]] of Object.entries(SOC)) {
+      const v = clean(set[k]), handle = v.replace(/^@/, '');
+      if (/^https:\/\/[^\s]{4,250}$/.test(v)) { put(id, v); got.push(label); }
+      else if (/^[A-Za-z0-9._-]{1,40}$/.test(handle)) { put(id, base + handle); got.push(label); }
+    }
+    return got;
+  };
+  const addProducts = (items) => importItems(items.filter((i) => i.p >= 1 && i.p <= CONFIG.amount.max)).added;
+  $('xp-ai-open').onclick = () => openShopAi({
+    aiConf, toast: (m) => ctx.toast(m), copyText: (t) => ctx.copyText(t), link: () => $('x-link').value, setFields, addProducts,
+    setBanner: (bn) => { keepProfile({ bn }); paintBanner(bn); },
+    state: () => ({
+      name: clean(ctx.fields.n.value), slogan: clean($('xp-slogan').value), city: clean($('xp-city').value), whatsapp: clean($('xp-whatsapp').value),
+      facebook: clean($('xp-facebook').value), instagram: clean($('xp-instagram').value), tiktok: clean($('xp-tiktok').value), bn: profile().bn || '',
+      products: draft().filter((r) => r.n.trim()).slice(0, 12).map((r) => ({ n: clean(r.n), p: toInt(r.p) || 0 })),
+    }),
+    // À la fermeture : si la vitrine existe déjà et que l'IA a changé quelque chose, elle est mise à jour une seule fois.
+    onDone: (changed) => { if (changed && validId(saved().id) && validKey(saved().key)) $('x-save').click(); },
+  });
   $('xp-banner-file').addEventListener('change', async (e) => {
     const f = e.target.files && e.target.files[0];
     e.target.value = '';
