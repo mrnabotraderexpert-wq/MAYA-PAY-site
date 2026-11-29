@@ -628,3 +628,33 @@ input:focus, select:focus { border-color: var(--navy); outline: 3px solid rgba(2
 .sa-wait { opacity: .6; }
 .sa-done { align-self: flex-start; font-size: 13px; color: var(--mute); padding: 0 6px; }
 .sa-actions { display: flex; gap: 8px; margin-top: 8px; }
+
+/* Import du catalogue WhatsApp */
+.wa-text { width: 100%; box-sizing: border-box; min-height: 140px; padding: 12px 14px; border: 1px solid #CFC8BE; border-radius: 12px; font: inherit; resize: vertical; background: #fff; color: inherit; }
+#wa-panel label { display: block; margin-top: 10px; font-weight: 600; }
+#wa-panel input[type=file] { display: block; width: 100%; margin-top: 6px; }
+#wa-panel #wa-go { margin-top: 12px; }
+#wa-msg { margin: 8px 0 0; font-size: .875rem; }
+#wa-msg:empty { display: none; }
+
+/* Navigation en onglets (espace vendeur) */
+.tab-off { display: none !important; }
+.tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 25; display: grid; grid-template-columns: repeat(4, 1fr); background: #fff; border-top: 1px solid var(--line); box-shadow: 0 -6px 20px rgba(10, 31, 77, .08); padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); }
+.tabbar button { display: grid; justify-items: center; gap: 2px; padding: 6px 4px; border: 0; background: none; color: var(--mute); font: inherit; font-size: .75rem; font-weight: 600; border-radius: 12px; cursor: pointer; }
+.tabbar .ic { width: 22px; height: 22px; }
+.tabbar button[aria-current="page"] { color: var(--orange-d); background: #FFF3E3; }
+body.has-tabbar main { padding-bottom: 96px; }
+body.has-tabbar .foot { padding-bottom: 96px; }
+@media (min-width: 880px) { .tabbar { left: 50%; right: auto; transform: translateX(-50%); width: 480px; border-radius: 18px 18px 0 0; border: 1px solid var(--line); border-bottom: 0; } }
+
+/* Démarrage simplifié */
+.how { list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0 8px; padding: 0; }
+.how li { display: grid; justify-items: center; gap: 4px; text-align: center; font-size: .8125rem; font-weight: 600; color: var(--ink); }
+.how b { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--orange); color: #fff; font-size: .875rem; }
+.form-step { display: flex; align-items: center; gap: 10px; font-size: 1.0625rem; margin: 6px 0 2px; }
+.form-step span { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--navy); color: #fff; font-size: .8125rem; }
+.more-opts { border: 1px solid var(--line); border-radius: 14px; padding: 4px 14px; background: #fff; }
+.more-opts > summary { cursor: pointer; padding: 12px 0; font-weight: 700; }
+.more-opts > summary small { display: block; font-weight: 500; color: var(--mute); }
+.more-opts[open] > summary { border-bottom: 1px solid var(--line); margin-bottom: 12px; }
+.help-card .import-box { margin: 12px 0; }

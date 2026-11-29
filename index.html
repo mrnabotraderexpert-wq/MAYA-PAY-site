@@ -97,7 +97,7 @@
 
     <!-- Téléphone uniquement -->
     <section id="view-desktop" hidden>
-      <img class="banner" src="banner.jpg" width="1200" height="515" alt="MAYA-PAY, the future of mobile payments" fetchpriority="high">
+      <img data-tab="creer" class="banner" src="banner.jpg" width="1200" height="515" alt="MAYA-PAY, the future of mobile payments" fetchpriority="high">
       <article class="card pay-card">
         <h1>Liens de paiement Orange Money et Moov Money au Mali</h1>
         <p class="lead">Avec MAYA-PAY, le vendeur crée un lien et le partage à son client. Le client paie depuis son compte Orange Money ou Moov Money vers celui du vendeur et valide avec son code PIN. MAYA-PAY ne détient pas l'argent.</p>
@@ -110,8 +110,8 @@
       <img class="banner" src="banner.jpg" width="1200" height="515" alt="MAYA-PAY, the future of mobile payments. Des paiements plus simples, plus rapides, plus proches de vous." fetchpriority="high">
       <div id="vendor-grid" class="vendor-grid">
         <div class="vendor-main">
-          <button id="scan-qr" class="btn secondary block" type="button" hidden><svg class="ic"><use href="#i-link"/></svg>Scanner un QR de paiement</button>
-          <article class="card hero-card">
+          <button id="scan-qr" class="btn secondary block" type="button" hidden data-tab="creer"><svg class="ic"><use href="#i-link"/></svg>Scanner un QR de paiement</button>
+          <article class="card hero-card" data-tab="creer">
             <div class="hero-head">
               <span class="hero-ic" aria-hidden="true"><svg class="ic"><use href="#i-link"/></svg></span>
               <div>
@@ -120,7 +120,103 @@
                 <p class="lead">Votre client paie depuis son compte Orange Money ou Moov Money vers le vôtre. L'argent ne passe jamais par MAYA-PAY.</p>
               </div>
             </div>
+            <ol class="how" aria-label="Comment ça marche"><li><b>1</b>Remplissez</li><li><b>2</b>Générez le lien</li><li><b>3</b>Envoyez-le au client</li></ol>
             <p class="fine initiates"><svg class="ic"><use href="#i-shield"/></svg><span><strong>Le client initie, pas MAYA-PAY.</strong> MAYA-PAY prépare seulement le code ; c’est le client qui le valide avec son code PIN.</span></p>
+          </article>
+
+          <form id="form" class="vendor-form" novalidate autocomplete="on">
+            <h2 class="form-step"><span>1</span>Vos informations</h2>
+            <div class="field">
+              <label for="f-n"><svg class="ic lic"><use href="#i-store"/></svg>Nom commercial</label>
+              <div class="inp">
+                <svg class="ic gic" aria-hidden="true"><use href="#i-store"/></svg>
+                <input id="f-n" name="organization" type="text" maxlength="40" autocomplete="organization" placeholder="Entrez votre nom commercial" required aria-describedby="e-n">
+              </div>
+              <p class="err" id="e-n" role="alert"></p>
+            </div>
+            <div class="field">
+              <label for="f-po"><svg class="ic lic"><use href="#i-phone"/></svg>Numéro Orange Money <span class="opt">(facultatif)</span></label>
+              <div class="inp">
+                <svg class="opicon" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="4" fill="#FF7900"/><text x="18" y="32" text-anchor="middle" font-size="7.5" font-weight="700" fill="#fff" font-family="Montserrat, system-ui, sans-serif">Orange</text></svg>
+                <input id="f-po" name="tel" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="76 12 34 56" aria-describedby="h-p e-po">
+              </div>
+              <p class="err" id="e-po" role="alert"></p>
+            </div>
+            <div class="field">
+              <label for="f-pm"><svg class="ic lic"><use href="#i-userphone"/></svg>Numéro Moov Money <span class="opt">(facultatif)</span></label>
+              <div class="inp">
+                <svg class="opicon" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="5" fill="#1B5EAB"/><text x="18" y="17" text-anchor="middle" font-size="8" font-weight="800" fill="#fff" font-family="Montserrat, system-ui, sans-serif">Moov</text><text x="16" y="26" text-anchor="middle" font-size="5.6" font-weight="600" fill="#fff" font-family="Montserrat, system-ui, sans-serif">africa</text><path d="M26 22l5 3-5 3z" fill="#F7870F"/></svg>
+                <input id="f-pm" name="tel-moov" type="tel" inputmode="tel" autocomplete="off" placeholder="66 12 34 56" aria-describedby="h-p e-pm">
+              </div>
+              <p class="hint" id="h-p">Renseignez au moins un des deux. Vos numéros sont cachés : ni dans le lien, ni affichés à vos clients. Le client ne verra que les opérateurs pour lesquels vous avez saisi un numéro.</p>
+              <p class="err" id="e-pm" role="alert"></p>
+            </div>
+            <h2 class="form-step"><span>2</span>Le paiement</h2>
+            <div class="field">
+              <button id="cart-open" class="btn secondary block" type="button">🛒 Plusieurs articles ? Faire le total</button>
+              <div id="cart" class="cart" role="group" aria-label="Panier" hidden>
+                <p class="cart-title"><strong>🛒 Panier</strong> <small>Nom · Prix d'un article · Quantité</small></p>
+                <ul id="cart-lines" class="cart-lines"></ul>
+                <button id="cart-add" class="btn secondary block small" type="button">+ Ajouter un article</button>
+                <p class="cart-sum">Total : <strong id="cart-total" aria-live="polite">0 FCFA</strong></p>
+                <p id="cart-err" class="err" role="alert"></p>
+                <button id="cart-close" class="linkish" type="button">Retirer le panier et saisir le montant moi-même</button>
+              </div>
+              <label for="f-a">Montant demandé</label>
+              <div class="suffix"><input id="f-a" name="amount" type="text" inputmode="numeric" autocomplete="off" placeholder="15 000" required aria-describedby="e-a"><span>FCFA</span></div>
+              <p class="err" id="e-a" role="alert"></p>
+            </div>
+            <details class="more-opts" id="more-opts">
+              <summary>Plus d’options <small>photo, description, durée du lien</small></summary>
+            <div class="field">
+              <label for="f-photo">Photo ou logo <span class="opt">(facultatif)</span></label>
+              <div class="photo-row">
+                <img id="photo-preview" class="avatar" alt="Aperçu de votre photo" hidden>
+                <span id="photo-empty" class="avatar empty" aria-hidden="true"><svg class="ic"><use href="#i-store"/></svg></span>
+                <div class="photo-actions">
+                  <input id="f-photo" class="file-input" type="file" accept="image/*">
+                  <label for="f-photo" id="photo-pick" class="btn secondary small"><svg class="ic"><use href="#i-image"/></svg><span id="photo-pick-text">Choisir une photo</span></label>
+                  <button id="photo-remove" class="linkish" type="button" hidden>Retirer la photo</button>
+                </div>
+              </div>
+              <p class="hint">Votre nom et votre photo s'affichent sur la page de paiement de votre client : il reconnaît tout de suite à qui il paie.</p>
+              <p class="err" id="e-photo" role="alert"></p>
+            </div>
+            <div class="field">
+              <label for="f-d">Description du paiement <span class="opt">(facultatif)</span></label>
+              <input id="f-d" name="description" type="text" maxlength="120" autocomplete="off" placeholder="Sac de riz de 50 kg" aria-describedby="e-d">
+              <p class="err" id="e-d" role="alert"></p>
+            </div>
+            <div class="field">
+              <label for="f-h">Durée de validité du lien</label>
+              <select id="f-h" name="validity" aria-describedby="e-h"></select>
+              <p class="err" id="e-h" role="alert"></p>
+            </div>
+            </details>
+
+            <button class="btn primary block big" type="submit"><svg class="ic"><use href="#i-arrow"/></svg>Générer le lien</button>
+            <p id="form-err" class="err center" role="alert"></p>
+            <button id="forget" class="linkish" type="button" hidden>Effacer mon nom et mon numéro de cet appareil</button>
+          </form>
+
+        <section class="card help-card" data-tab="creer">
+          <details class="fold">
+            <summary><h2>Aide pour bien démarrer</h2></summary>
+            <p class="hint">Activer votre numéro marchand ou gagner du temps avec votre boutique Boutiki.</p>
+          <div class="import-box">
+            <button id="imp-toggle" class="btn secondary small" type="button" aria-expanded="false" aria-controls="imp-panel"><svg class="ic"><use href="#i-store"/></svg>Importer ma boutique Boutiki</button>
+            <div id="imp-panel" hidden>
+              <label for="imp-slug">Adresse ou nom court de votre boutique</label>
+              <div class="imp-row">
+                <input id="imp-slug" type="text" inputmode="url" autocapitalize="none" autocomplete="off" spellcheck="false" maxlength="200" placeholder="ma-boutique">
+                <button id="imp-go" class="btn primary small" type="button">Importer</button>
+              </div>
+              <p class="hint">Le nom, les numéros Orange Money et Moov Money et le logo de votre boutique Boutiki remplissent la fiche. Vous pouvez tout modifier avant de créer le lien.</p>
+              <p id="imp-msg" role="status"></p>
+              <button id="imp-prod" class="btn secondary small" type="button" hidden>Importer aussi mes produits (prix et photos)</button>
+            </div>
+          </div>
+
             <details class="fold fold-in">
               <summary><span class="sarali-title"><svg class="ic"><use href="#i-bolt"/></svg><h2>Activation Sarali</h2></span></summary>
             <div class="sarali-banner">
@@ -175,94 +271,12 @@
               </li>
             </ol>
             </details>
-          </article>
+          </details>
+        </section>
 
-          <div class="import-box">
-            <button id="imp-toggle" class="btn secondary small" type="button" aria-expanded="false" aria-controls="imp-panel"><svg class="ic"><use href="#i-store"/></svg>Importer ma boutique Boutiki</button>
-            <div id="imp-panel" hidden>
-              <label for="imp-slug">Adresse ou nom court de votre boutique</label>
-              <div class="imp-row">
-                <input id="imp-slug" type="text" inputmode="url" autocapitalize="none" autocomplete="off" spellcheck="false" maxlength="200" placeholder="ma-boutique">
-                <button id="imp-go" class="btn primary small" type="button">Importer</button>
-              </div>
-              <p class="hint">Le nom, les numéros Orange Money et Moov Money et le logo de votre boutique Boutiki remplissent la fiche. Vous pouvez tout modifier avant de créer le lien.</p>
-              <p id="imp-msg" role="status"></p>
-              <button id="imp-prod" class="btn secondary small" type="button" hidden>Importer aussi mes produits (prix et photos)</button>
-            </div>
-          </div>
-
-          <form id="form" class="vendor-form" novalidate autocomplete="on">
-            <div class="field">
-              <label for="f-n"><svg class="ic lic"><use href="#i-store"/></svg>Nom commercial</label>
-              <div class="inp">
-                <svg class="ic gic" aria-hidden="true"><use href="#i-store"/></svg>
-                <input id="f-n" name="organization" type="text" maxlength="40" autocomplete="organization" placeholder="Entrez votre nom commercial" required aria-describedby="e-n">
-              </div>
-              <p class="err" id="e-n" role="alert"></p>
-            </div>
-            <div class="field">
-              <label for="f-po"><svg class="ic lic"><use href="#i-phone"/></svg>Numéro Orange Money <span class="opt">(facultatif)</span></label>
-              <div class="inp">
-                <svg class="opicon" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="4" fill="#FF7900"/><text x="18" y="32" text-anchor="middle" font-size="7.5" font-weight="700" fill="#fff" font-family="Montserrat, system-ui, sans-serif">Orange</text></svg>
-                <input id="f-po" name="tel" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="76 12 34 56" aria-describedby="h-p e-po">
-              </div>
-              <p class="err" id="e-po" role="alert"></p>
-            </div>
-            <div class="field">
-              <label for="f-pm"><svg class="ic lic"><use href="#i-userphone"/></svg>Numéro Moov Money <span class="opt">(facultatif)</span></label>
-              <div class="inp">
-                <svg class="opicon" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="5" fill="#1B5EAB"/><text x="18" y="17" text-anchor="middle" font-size="8" font-weight="800" fill="#fff" font-family="Montserrat, system-ui, sans-serif">Moov</text><text x="16" y="26" text-anchor="middle" font-size="5.6" font-weight="600" fill="#fff" font-family="Montserrat, system-ui, sans-serif">africa</text><path d="M26 22l5 3-5 3z" fill="#F7870F"/></svg>
-                <input id="f-pm" name="tel-moov" type="tel" inputmode="tel" autocomplete="off" placeholder="66 12 34 56" aria-describedby="h-p e-pm">
-              </div>
-              <p class="hint" id="h-p">Renseignez au moins un des deux. Vos numéros sont cachés : ni dans le lien, ni affichés à vos clients. Le client ne verra que les opérateurs pour lesquels vous avez saisi un numéro.</p>
-              <p class="err" id="e-pm" role="alert"></p>
-            </div>
-            <div class="field">
-              <label for="f-photo">Photo ou logo <span class="opt">(facultatif)</span></label>
-              <div class="photo-row">
-                <img id="photo-preview" class="avatar" alt="Aperçu de votre photo" hidden>
-                <span id="photo-empty" class="avatar empty" aria-hidden="true"><svg class="ic"><use href="#i-store"/></svg></span>
-                <div class="photo-actions">
-                  <input id="f-photo" class="file-input" type="file" accept="image/*">
-                  <label for="f-photo" id="photo-pick" class="btn secondary small"><svg class="ic"><use href="#i-image"/></svg><span id="photo-pick-text">Choisir une photo</span></label>
-                  <button id="photo-remove" class="linkish" type="button" hidden>Retirer la photo</button>
-                </div>
-              </div>
-              <p class="hint">Votre nom et votre photo s'affichent sur la page de paiement de votre client : il reconnaît tout de suite à qui il paie.</p>
-              <p class="err" id="e-photo" role="alert"></p>
-            </div>
-            <div class="field">
-              <button id="cart-open" class="btn secondary block" type="button">🛒 Plusieurs articles ? Faire le total</button>
-              <div id="cart" class="cart" role="group" aria-label="Panier" hidden>
-                <p class="cart-title"><strong>🛒 Panier</strong> <small>Nom · Prix d'un article · Quantité</small></p>
-                <ul id="cart-lines" class="cart-lines"></ul>
-                <button id="cart-add" class="btn secondary block small" type="button">+ Ajouter un article</button>
-                <p class="cart-sum">Total : <strong id="cart-total" aria-live="polite">0 FCFA</strong></p>
-                <p id="cart-err" class="err" role="alert"></p>
-                <button id="cart-close" class="linkish" type="button">Retirer le panier et saisir le montant moi-même</button>
-              </div>
-              <label for="f-a">Montant demandé</label>
-              <div class="suffix"><input id="f-a" name="amount" type="text" inputmode="numeric" autocomplete="off" placeholder="15 000" required aria-describedby="e-a"><span>FCFA</span></div>
-              <p class="err" id="e-a" role="alert"></p>
-            </div>
-            <div class="field">
-              <label for="f-d">Description du paiement <span class="opt">(facultatif)</span></label>
-              <input id="f-d" name="description" type="text" maxlength="120" autocomplete="off" placeholder="Sac de riz de 50 kg" aria-describedby="e-d">
-              <p class="err" id="e-d" role="alert"></p>
-            </div>
-            <div class="field">
-              <label for="f-h">Durée de validité du lien</label>
-              <select id="f-h" name="validity" aria-describedby="e-h"></select>
-              <p class="err" id="e-h" role="alert"></p>
-            </div>
-
-            <button class="btn primary block big" type="submit"><svg class="ic"><use href="#i-arrow"/></svg>Générer le lien</button>
-            <p id="form-err" class="err center" role="alert"></p>
-            <button id="forget" class="linkish" type="button" hidden>Effacer mon nom et mon numéro de cet appareil</button>
-          </form>
 
           <!-- Panneau publicitaire (contenu réglé dans config.js > ads ; masqué s'il est désactivé) -->
-          <aside id="ad-panel" class="card ad-card" aria-label="Publicité" hidden>
+          <aside id="ad-panel" class="card ad-card" aria-label="Publicité" hidden data-tab="creer">
             <span class="ad-tag">Publicité</span>
             <img id="ad-img" class="ad-img" alt="" hidden>
             <div class="ad-body">
@@ -272,7 +286,7 @@
             </div>
           </aside>
 
-          <section id="sub-card" class="card sub-card" aria-live="polite">
+          <section id="sub-card" class="card sub-card" aria-live="polite" data-tab="liens">
             <details class="fold">
               <summary><h2>Mon abonnement</h2></summary>
             <p id="sub-status" class="sub-status"></p>
@@ -287,7 +301,21 @@
             </details>
           </section>
 
-          <section id="express-card" class="card express-card">
+          <div class="import-box card" data-tab="vitrine">
+            <button id="wa-toggle" class="btn secondary small" type="button" aria-expanded="false" aria-controls="wa-panel"><svg class="ic"><use href="#i-chat"/></svg>Importer mon catalogue WhatsApp</button>
+            <div id="wa-panel" hidden>
+              <label for="wa-text">Collez ici vos produits (nom et prix)</label>
+              <textarea id="wa-text" class="wa-text" rows="7" maxlength="6000" autocapitalize="sentences" spellcheck="false" placeholder="Robe wax - 15 000 FCFA&#10;Sac en cuir : 8500&#10;Chaussures 12.000 F"></textarea>
+              <p class="hint">Dans WhatsApp Business, ouvrez votre catalogue ou vos messages de produits, copiez le texte, puis collez-le ici. Un produit par ligne ; le prix est reconnu automatiquement (FCFA, F, espaces ou points acceptés).</p>
+              <label for="wa-photos">Photos des produits <span class="opt">facultatif</span></label>
+              <input id="wa-photos" type="file" accept="image/*" multiple>
+              <p class="hint">Choisissez les photos dans le même ordre que les produits : la 1re photo va au 1er produit, et ainsi de suite.</p>
+              <button id="wa-go" class="btn primary small" type="button">Importer dans Maya Express</button>
+              <p id="wa-msg" role="status"></p>
+            </div>
+          </div>
+
+          <section id="express-card" class="card express-card" data-tab="vitrine">
             <details class="fold">
               <summary><h2>Maya Express <span class="opt">Ma vitrine en ligne</span></h2></summary>
             <p class="hint">Vos clients choisissent leurs produits, le total se calcule tout seul, ils paient par Orange Money ou Moov Money et vous recevez la commande. Inclus dans votre abonnement. Pas de paiement à la livraison.</p>
@@ -337,7 +365,7 @@
           </section>
         </div>
 
-        <div id="result" class="card result" hidden aria-live="polite">
+        <div id="result" class="card result" hidden aria-live="polite" data-tab="creer">
           <h2>Lien prêt</h2>
           <p id="r-summary" class="summary"></p>
           <p id="r-expiry" class="expiry"></p>
@@ -359,7 +387,7 @@
           <button id="r-new" class="btn ghost block" type="button"><svg class="ic"><use href="#i-refresh"/></svg>Nouveau lien</button>
         </div>
 
-        <div id="recent-box" class="card" hidden>
+        <div id="recent-box" class="card" hidden data-tab="liens">
           <h2>Mes liens récents</h2>
           <ul id="recent" class="recent"></ul>
         </div>
@@ -621,6 +649,13 @@
     </section>
 
   </main>
+
+  <nav id="tabbar" class="tabbar" aria-label="Espace vendeur" hidden>
+    <button type="button" data-tabgo="creer" aria-current="page"><svg class="ic"><use href="#i-link"/></svg><span>Payer</span></button>
+    <button type="button" data-tabgo="vitrine"><svg class="ic"><use href="#i-store"/></svg><span>Vitrine</span></button>
+    <button type="button" data-tabgo="liens"><svg class="ic"><use href="#i-clock"/></svg><span>Liens</span></button>
+    <button type="button" data-tabgo="compte"><svg class="ic"><use href="#i-userphone"/></svg><span>Compte</span></button>
+  </nav>
 
   <footer class="foot">
     <p><strong>MAYA-PAY n'est pas un agrégateur de paiement.</strong> C'est un simple raccourci de lien qui facilite les paiements mobiles. MAYA-PAY ne détient ni ne stocke aucun argent et ne garantit pas les produits ou services du vendeur. Faites toujours un premier test avec un petit montant.</p>

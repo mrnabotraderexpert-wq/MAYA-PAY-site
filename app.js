@@ -46,7 +46,9 @@ const store = {
 
 function show(id) {
   views.forEach((v) => ($(v).hidden = v !== id));
-  document.body.classList.toggle('auth-screen', id === 'view-account'); // écran de connexion épuré : sans l'en-tête
+  document.body.classList.toggle('auth-screen', id === 'view-account');
+  $('tabbar').hidden = id !== 'view-vendor';
+  document.body.classList.toggle('has-tabbar', id === 'view-vendor'); // écran de connexion épuré : sans l'en-tête
   window.scrollTo(0, 0);
   // Application Android : l'espace vendeur est protégé par le verrou du téléphone.
   try { window.MayaNative?.setScreen?.(id); } catch { /* ignoré */ }
@@ -344,7 +346,7 @@ async function importProducts() {
     msg += ' Vérifiez-les dans « Maya Express », puis créez ou mettez à jour votre vitrine.';
     impSay(msg);
     btn.hidden = true;
-    $('express-card').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    (showTab($('express-card')), $('express-card')).scrollIntoView({ behavior: 'smooth', block: 'start' });
   } finally {
     importing = false;
     btn.disabled = false;
@@ -359,6 +361,79 @@ $('imp-toggle').addEventListener('click', () => {
   if (!panel.hidden) $('imp-slug').focus();
 });
 $('imp-go').addEventListener('click', importShop);
+/* ---------- Import d'un catalogue WhatsApp (texte collé + photos) ---------- */
+// WhatsApp ne permet pas de lire un catalogue depuis un autre site : le vendeur colle le texte copié depuis WhatsApp, une ligne par produit.
+const WA_PRICE = /(\d{1,3}(?:[ .,\u00a0\u202f]\d{3})+|\d{2,7})\s*(?:f\s*cfa|fcfa|cfa|xof|f\b)?/gi;
+function waName(s) {
+  return s
+    .replace(/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}\uFE0F]/gu, ' ')
+    .replace(/^[\s\-\u2013\u2014\u2022*\u00b7>]+/, '')
+    .replace(/^\d{1,2}[.)]\s+/, '')
+    .replace(/\b(prix|pr[ei]x|tarif)\b\s*[:=]?/gi, ' ')
+    .replace(/[\s\-\u2013\u2014:=\/|\u00e0@]+$/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+function parseWaCatalog(text) {
+  const items = [];
+  let pending = '';
+  for (const raw of String(text || '').split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line) continue;
+    const found = [...line.matchAll(WA_PRICE)];
+    const last = found[found.length - 1];
+    const price = last ? Number(last[1].replace(/\D/g, '')) : 0;
+    if (last && price >= 1 && price <= CONFIG.amount.max) {
+      const name = waName(line.replace(last[0], ' ')) || pending;
+      if (name) items.push({ n: name.slice(0, 40), p: price });
+      pending = '';
+    } else if (!pending) {
+      pending = waName(line);
+    }
+  }
+  return items.slice(0, CONFIG.express.maxProducts);
+}
+function waSay(text, bad) {
+  const el = $('wa-msg');
+  el.textContent = text;
+  el.className = bad ? 'bad' : 'ok';
+}
+let waBusy = false;
+async function importWhatsapp() {
+  if (waBusy) return;
+  const items = parseWaCatalog($('wa-text').value);
+  if (!items.length) return waSay('Aucun produit avec un prix n\u2019a été reconnu. Écrivez une ligne par produit, par exemple : Robe wax - 15 000 FCFA', true);
+  waBusy = true;
+  $('wa-go').disabled = true;
+  try {
+    const files = [...($('wa-photos').files || [])].filter((f) => /^image\//.test(f.type)).slice(0, items.length);
+    let noPhoto = items.length - files.length;
+    for (let i = 0; i < files.length; i++) {
+      waSay(`Photos des produits : ${i + 1}/${files.length}\u2026`);
+      try { items[i].ph = await makeThumb(files[i]); } catch { noPhoto++; }
+    }
+    const res = express.importItems(items);
+    let msg = `${res.added} produit${res.added > 1 ? 's' : ''} ajouté${res.added > 1 ? 's' : ''} à Maya Express`;
+    if (noPhoto > 0) msg += ` (${noPhoto} sans photo)`;
+    msg += '.';
+    if (res.duplicates) msg += ` ${res.duplicates} déjà présent${res.duplicates > 1 ? 's' : ''}.`;
+    if (res.full) msg += ` ${res.full} non ajouté${res.full > 1 ? 's' : ''} : maximum ${CONFIG.express.maxProducts} produits.`;
+    msg += ' Vérifiez-les dans « Maya Express », puis créez ou mettez à jour votre vitrine.';
+    waSay(msg);
+    if (res.added) { $('wa-text').value = ''; $('wa-photos').value = ''; (showTab($('express-card')), $('express-card')).scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  } finally {
+    waBusy = false;
+    $('wa-go').disabled = false;
+  }
+}
+$('wa-toggle').addEventListener('click', () => {
+  const panel = $('wa-panel');
+  panel.hidden = !panel.hidden;
+  $('wa-toggle').setAttribute('aria-expanded', String(!panel.hidden));
+  if (!panel.hidden) $('wa-text').focus();
+});
+$('wa-go').addEventListener('click', importWhatsapp);
+
 $('imp-slug').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); importShop(); } });
 
 // Application Android : le téléphone surveille les liens récents du vendeur et le prévient d'un nouveau paiement,
@@ -481,7 +556,7 @@ $('form').addEventListener('submit', async (e) => {
       $('form-err').textContent = 'Votre licence est expirée : abonnez-vous pour créer de nouveaux liens. Vos anciens liens et votre historique sont conservés.';
       refreshSub();
       reveal($('sub-card'));
-      $('sub-card').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      (showTab($('sub-card')), $('sub-card')).scrollIntoView({ behavior: 'smooth', block: 'start' });
     } else {
       $('form-err').textContent = 'Connexion impossible. Réessayez.';
     }
@@ -516,7 +591,7 @@ $('form').addEventListener('submit', async (e) => {
 
   $('vendor-grid').classList.add('has-result');
   $('result').hidden = false;
-  $('result').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  (showTab($('result')), $('result')).scrollIntoView({ behavior: 'smooth', block: 'start' });
 });
 
 $('r-copy').addEventListener('click', async () => {
@@ -1165,7 +1240,26 @@ addEventListener('pagehide', wipeSecrets);
 
 /* ---------- Menu ---------- */
 // Ouvre la section repliée avant d'y amener l'utilisateur.
-function reveal(el) { const d = el.querySelector(':scope > details.fold'); if (d) d.open = true; }
+function reveal(el) { showTab(el); const d = el.querySelector(':scope > details.fold'); if (d) d.open = true; }
+/* ---------- Onglets de l'espace vendeur (Payer, Vitrine, Liens, Compte) ---------- */
+function setTab(name) {
+  document.querySelectorAll('#view-vendor [data-tab]').forEach((el) => el.classList.toggle('tab-off', el.dataset.tab !== name));
+  document.querySelectorAll('#tabbar [data-tabgo]').forEach((b) => { if (b.dataset.tabgo === name) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+}
+function showTab(el) { const t = el && el.closest && el.closest('[data-tab]'); if (t) setTab(t.dataset.tab); }
+$('tabbar').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-tabgo]');
+  if (!b) return;
+  if (b.dataset.tabgo === 'compte') { location.hash = '#/compte'; return; }
+  setTab(b.dataset.tabgo);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+});
+setTab('creer');
+{ // une erreur dans « Plus d'options » ouvre automatiquement le bloc
+  const box = $('more-opts');
+  if (box) new MutationObserver(() => { if ([...box.querySelectorAll('.err')].some((e) => e.textContent.trim())) box.open = true; })
+    .observe(box, { childList: true, characterData: true, subtree: true });
+}
 const menu = $('menu');
 const menuBtn = $('menu-btn');
 function setMenu(open) { menu.hidden = !open; menuBtn.setAttribute('aria-expanded', String(open)); }
