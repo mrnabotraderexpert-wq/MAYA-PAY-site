@@ -793,3 +793,31 @@ body.has-tabbar #sp-fab { bottom: calc(82px + env(safe-area-inset-bottom, 0px));
 .opts button:focus-visible, .opts a:focus-visible { outline: 3px solid var(--orange); outline-offset: 3px; border-radius: 14px; }
 @media (prefers-reduced-motion: reduce) { .opts .op-ic { transition: none; } }
 @media (max-width: 360px) { .opts { grid-template-columns: repeat(3, 1fr); } }
+
+/* Logo rond MAYA-PAY dans les écrans de compte */
+.auth-tile img { border-radius: 50%; }
+
+/* ===== Inscription : champs, mot de passe visible, acceptation des conditions ===== */
+.auth input::placeholder { color: #A7B2CC; font-weight: 400; }
+.auth input[type=email], .auth input[type=password], .auth input[type=text] { font-size: 1rem; color: var(--navy); }
+.auth-form .field { margin: 0 0 16px; }
+.auth-form .field label { font-size: .72rem; margin-bottom: 8px; padding-left: 4px; }
+.pw { position: relative; }
+.pw input { padding-right: 56px; }
+.pw-eye { position: absolute; top: 50%; right: 8px; transform: translateY(-50%); display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: none; color: var(--mute); cursor: pointer; }
+.pw-eye.on { color: var(--orange-d); }
+.terms { display: flex; align-items: flex-start; gap: 12px; margin: 4px 2px 16px; }
+.terms[hidden] { display: none; }
+.terms input { flex: none; width: 26px; height: 26px; margin: 1px 0 0; accent-color: var(--orange); cursor: pointer; }
+.terms label { font-size: .875rem; line-height: 1.5; color: var(--mute); text-transform: none; letter-spacing: 0; font-weight: 500; }
+.terms label a { color: var(--orange-d); font-weight: 700; text-decoration: none; }
+.terms label a:hover { text-decoration: underline; }
+#ac-links:not(:empty)::before { content: attr(data-sep); }
+.err:not(:empty) { margin: 0 0 12px; padding: 10px 14px; border-radius: 14px; background: #FCEDEB; color: #A3261D; font-weight: 600; font-size: .9rem; }
+
+/* ===== Carte « Gardez votre téléphone allumé » : disposition ===== */
+.auto.wait { align-items: flex-start; gap: 14px; margin: 14px 0 10px; padding: 18px 16px; }
+.auto.wait .auto-ic { flex: none; width: 48px; height: 48px; margin-top: 1px; }
+.auto.wait .auto-body { flex: 1; min-width: 0; text-align: left; }
+.auto.wait .auto-title { margin: 0 0 6px; line-height: 1.25; }
+.auto.wait p.muted { margin: 0; line-height: 1.5; }

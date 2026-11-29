@@ -129,6 +129,8 @@ function renderForm(m) {
   $('ac-submit').hidden = false;
   $('ac-f-email').hidden = mode === 'reset';
   $('ac-f-pass').hidden = !t.pass;
+  $('ac-f-terms').hidden = mode !== 'signup';
+  $('ac-terms').checked = false;
   $('ac-f-pass2').hidden = !t.pass2;
   $('ac-pass').autocomplete = t.auto;
   $('ac-pass').placeholder = mode === 'login' ? 'Votre mot de passe' : '8 caractères minimum';
@@ -136,6 +138,7 @@ function renderForm(m) {
   $('ac-note').hidden = true;
   const box = $('ac-links');
   box.replaceChildren();
+  box.dataset.sep = mode === 'signup' ? 'Déjà inscrit ?' : 'ou';
   $('ac-forgot').replaceChildren();
   t.links.forEach(([label, to]) => {
     const [a1, a2] = label.split('|');
@@ -176,6 +179,12 @@ async function afterAuth() {
 }
 
 function setupForm() {
+  document.querySelectorAll('.pw-eye').forEach((b) => b.addEventListener('click', () => {
+    const i = $(b.dataset.for); const show = i.type === 'password';
+    i.type = show ? 'text' : 'password';
+    b.setAttribute('aria-label', show ? 'Masquer le mot de passe' : 'Afficher le mot de passe');
+    b.classList.toggle('on', show);
+  }));
   $('ac-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const err = $('ac-err');
@@ -189,6 +198,7 @@ function setupForm() {
     if (mode === 'login' && !pass) { err.textContent = 'Saisissez votre mot de passe.'; return $('ac-pass').focus(); }
     if ((mode === 'signup' || mode === 'reset') && (pass.length < 8 || pass.length > 72)) { err.textContent = 'Le mot de passe doit contenir de 8 à 72 caractères.'; return $('ac-pass').focus(); }
     if ((mode === 'signup' || mode === 'reset') && pass !== pass2) { err.textContent = 'Les deux mots de passe sont différents.'; return $('ac-pass2').focus(); }
+    if (mode === 'signup' && !$('ac-terms').checked) { err.textContent = 'Veuillez accepter les conditions d’utilisation et la politique de confidentialité.'; return $('ac-terms').focus(); }
     const btn = $('ac-submit');
     btn.disabled = true;
     try {
@@ -225,7 +235,7 @@ function setupForm() {
 }
 // Après l'inscription sans session (e-mail à confirmer) : on masque les champs et on propose d'aller à la connexion.
 function renderNoteOnly() {
-  for (const id of ['ac-f-email', 'ac-f-pass', 'ac-f-pass2', 'ac-submit']) $(id).hidden = true;
+  for (const id of ['ac-f-email', 'ac-f-pass', 'ac-f-pass2', 'ac-f-terms', 'ac-submit']) $(id).hidden = true;
   const box = $('ac-links');
   box.replaceChildren();
   const b = mk('button', 'auth-link', 'Aller à la connexion');
