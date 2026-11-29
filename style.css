@@ -672,3 +672,6 @@ body.has-tabbar .foot { padding-bottom: 96px; }
 .bs-model-img svg { display: block; width: 100%; height: auto; aspect-ratio: 8 / 3; border-radius: 8px; }
 .bs-model-name { font-size: .75rem; font-weight: 600; color: var(--ink); }
 .bs-photo { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+
+/* La bulle « Assistance » reste au-dessus de la barre d'onglets */
+body.has-tabbar #sp-fab { bottom: calc(82px + env(safe-area-inset-bottom, 0px)); }
