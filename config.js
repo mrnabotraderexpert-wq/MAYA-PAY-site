@@ -56,7 +56,7 @@ export const CONFIG = {
 
   // Assistant IA facultatif du créateur de bannière (fonction « maya-ia » du second projet Supabase).
   // Laissez url vide pour désactiver : seul l'assistant local fonctionne. Ex. 'https://XXXX.supabase.co/functions/v1/maya-ia'
-  ai: { url: '' },
+  ai: { url: 'https://xbjqhqdjjlqohbzjwwit.supabase.co/functions/v1/maya-ia' },
 
   // Rafraîchissement automatique de la page de suivi du vendeur (secondes).
   trackRefreshSeconds: 10,
