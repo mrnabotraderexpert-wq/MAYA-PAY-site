@@ -675,3 +675,5 @@ body.has-tabbar .foot { padding-bottom: 96px; }
 
 /* La bulle « Assistance » reste au-dessus de la barre d'onglets */
 body.has-tabbar #sp-fab { bottom: calc(82px + env(safe-area-inset-bottom, 0px)); }
+
+.x-bk { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line, #e7e2da); display: grid; gap: 8px; }

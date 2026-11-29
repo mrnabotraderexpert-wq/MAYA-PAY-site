@@ -52,6 +52,9 @@ export const CONFIG = {
   ads: { enabled: true },
 
   // Maya Express (vitrine en ligne) : nombre maximum de produits par vitrine (30 côté serveur).
+  // Boutiki : espace où les vitrines MAYA-PAY sont publiées (adresse publique = url + / + nom de la page).
+  boutiki: { url: 'https://boutiki.techmali.tech' },
+
   express: { maxProducts: 30, thumbMaxChars: 9000 }, // photo de produit : petit JPEG carré (≈ 6 Ko), 12 000 caractères max côté serveur
 
 

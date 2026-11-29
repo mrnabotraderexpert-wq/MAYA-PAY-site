@@ -3,7 +3,7 @@
 // du vendeur (comme pour les liens de paiement) et crée le lien de paiement. Le paiement lui-même reste celui de MAYA-PAY.
 import { CONFIG } from './config.js';
 import { formatAmount, normalizeNumber } from './link.js';
-import { validId, validKey, expressSave, expressProfileSave, expressGet, expressOrder, expressOrders, expressDelete } from './api.js';
+import { validId, validKey, expressSave, expressProfileSave, expressGet, expressOrder, expressOrders, expressDelete, publishBoutiki } from './api.js';
 import { drawQr } from './qr.js';
 import { openBannerStudio } from './banner.js';
 
@@ -218,7 +218,40 @@ function renderResult() {
   const qrOk = drawQr($('x-qr'), link);
   $('x-qr-box').hidden = !qrOk;
   const name = clean(s.n || ctx.fields.n.value) || 'ma boutique';
+  showBoutiki(s.bk);
   $('x-wa').href = 'https://wa.me/?text=' + encodeURIComponent(`Bonjour, voici ma boutique ${name} : choisissez vos produits et payez par Orange Money ou Moov Money.\n${link}`);
+}
+
+const BK_ERR = {
+  forbidden: 'Cette vitrine n’est plus accessible depuis cet appareil.',
+  account_required: 'Connectez-vous à votre compte MAYA-PAY (onglet Compte) et rattachez votre vitrine, puis réessayez.',
+  suspended: 'Votre page Boutiki est suspendue. Contactez l’assistance.',
+  slug_unavailable: 'Nom de page indisponible. Changez le nom de la vitrine puis réessayez.',
+};
+function showBoutiki(slug) {
+  const ok = typeof slug === 'string' && /^[a-z0-9-]{3,40}$/.test(slug);
+  $('x-bk-done').hidden = !ok;
+  $('x-bk-text').textContent = ok ? 'Mettre à jour sur Boutiki' : 'Publier sur Boutiki';
+  if (!ok) return;
+  const url = `${CONFIG.boutiki.url}/${slug}`;
+  $('x-bk-link').value = url;
+  $('x-bk-open').href = url;
+}
+function setupBoutiki() {
+  $('x-bk-link').addEventListener('focus', (e) => e.target.select());
+  $('x-bk-go').onclick = async () => {
+    const s = saved(), msg = $('x-bk-msg');
+    msg.textContent = '';
+    if (!validId(s.id) || !validKey(s.key)) return;
+    $('x-bk-go').disabled = true;
+    try {
+      const r = await publishBoutiki(s.id, s.key);
+      if (r && r.ok) { keep({ bk: r.slug }); showBoutiki(r.slug); ctx.toast(r.created ? 'Page Boutiki créée.' : 'Page Boutiki mise à jour.'); }
+      else msg.textContent = BK_ERR[r && r.error] || 'Publication impossible. Réessayez.';
+    } catch (e) {
+      msg.textContent = BK_ERR[e && e.code] || 'Publication impossible. Vérifiez internet puis réessayez.';
+    } finally { $('x-bk-go').disabled = false; }
+  };
 }
 
 function render() {
@@ -232,6 +265,7 @@ function render() {
 }
 
 function setupVendor() {
+  setupBoutiki();
   // Suppression de la vitrine : deux touches (la 2e confirme) ; le serveur efface vitrine, produits et commandes.
   let delTimer;
   const delBtn = $('x-delete');
