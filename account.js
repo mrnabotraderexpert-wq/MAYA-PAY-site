@@ -112,10 +112,10 @@ const go = (h) => { if (location.hash === h) ctx.route(); else location.hash = h
 
 /* ---------- Écran de connexion (4 éléments : logo, champs, encart sécurité, lien d'aide) ---------- */
 const T = {
-  login: { title: 'Connexion', btn: 'Se connecter', pass: true, pass2: false, auto: 'current-password', links: [['Mot de passe oublié ?', 'forgot'], ['Créer un compte', 'signup']] },
-  signup: { title: 'Créer un compte', btn: 'Créer mon compte', pass: true, pass2: true, auto: 'new-password', links: [['Déjà un compte ? Se connecter', 'login']] },
-  forgot: { title: 'Mot de passe oublié', btn: 'Envoyer le lien', pass: false, pass2: false, auto: 'current-password', links: [['Retour à la connexion', 'login']] },
-  reset: { title: 'Nouveau mot de passe', btn: 'Enregistrer', pass: true, pass2: true, auto: 'new-password', links: [] },
+  login: { title: 'Bienvenue !', sub: 'Connectez-vous pour accéder à votre compte MAYA-PAY',  btn: 'Se connecter', pass: true, pass2: false, auto: 'current-password', links: [['Mot de passe oublié ?', 'forgot'], ['Pas de compte ?|Inscrivez-vous', 'signup']] },
+  signup: { title: 'Créer un compte', sub: 'Rejoignez MAYA-PAY avec votre e-mail et publiez vos boutiques',  btn: 'Créer mon compte', pass: true, pass2: true, auto: 'new-password', links: [['Déjà un compte ?|Se connecter', 'login']] },
+  forgot: { title: 'Mot de passe oublié', sub: 'Recevez un lien de réinitialisation par e-mail',  btn: 'Envoyer le lien', pass: false, pass2: false, auto: 'current-password', links: [['Retour à la connexion', 'login']] },
+  reset: { title: 'Nouveau mot de passe', sub: 'Choisissez un nouveau mot de passe',  btn: 'Enregistrer', pass: true, pass2: true, auto: 'new-password', links: [] },
 };
 
 function renderForm(m) {
@@ -124,6 +124,7 @@ function renderForm(m) {
   $('ac-form-box').hidden = false;
   $('ac-profile').hidden = true;
   $('ac-title').textContent = t.title;
+  $('ac-sub').textContent = t.sub || '';
   $('ac-submit').textContent = t.btn;
   $('ac-submit').hidden = false;
   $('ac-f-email').hidden = mode === 'reset';
@@ -135,12 +136,14 @@ function renderForm(m) {
   $('ac-note').hidden = true;
   const box = $('ac-links');
   box.replaceChildren();
-  t.links.forEach(([label, to], i) => {
-    if (i) box.appendChild(document.createTextNode(' · '));
-    const b = mk('button', 'auth-link', label);
+  $('ac-forgot').replaceChildren();
+  t.links.forEach(([label, to]) => {
+    const [a1, a2] = label.split('|');
+    const b = mk('button', to === 'forgot' ? 'auth-forgot-btn' : 'auth-alt', a2 ? a1 + ' ' : label);
+    if (a2) b.appendChild(mk('strong', '', a2));
     b.type = 'button';
     b.onclick = () => { renderForm(to); (to === 'login' || to === 'signup' || to === 'forgot' ? $('ac-email') : $('ac-pass')).focus(); };
-    box.appendChild(b);
+    (to === 'forgot' && mode === 'login' ? $('ac-forgot') : box).appendChild(b);
   });
 }
 
@@ -253,6 +256,7 @@ const VERIFY_ERR = {
 async function renderProfile() {
   $('ac-form-box').hidden = true;
   $('ac-profile').hidden = false;
+  $('ac-title').textContent = 'Mon compte'; $('ac-sub').textContent = '';
   const s = read();
   $('ac-email-show').textContent = (s && s.email) || '';
   $('ac-status').textContent = 'Chargement…';

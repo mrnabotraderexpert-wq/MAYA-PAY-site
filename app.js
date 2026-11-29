@@ -1189,6 +1189,10 @@ function showReceipt() {
 
   const foot = el('div', 'rc-foot');
   foot.append(el('span', null, `Référence : ${i.ref}`));
+  const cp = el('button', 'rc-copy', 'Copier');
+  cp.type = 'button';
+  cp.addEventListener('click', async () => { try { await navigator.clipboard.writeText(i.ref); toast('Référence copiée.'); } catch { /* copie refusée */ } });
+  foot.append(cp);
   box.appendChild(foot);
 
   const share = el('button', 'btn primary block rc-btn', 'Partager le reçu');
@@ -1327,6 +1331,27 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 account.boot().finally(route); // lit d'abord les interrupteurs de l'administrateur (comptes, vérification, signalement)
 
 syncNativeWatch();
+
+// Bouton « Voir le Maya-Market » : l'adresse vient de config.js.
+(() => {
+  const a = document.getElementById('market-link');
+  if (a && /^https:\/\//.test(CONFIG.marketUrl || '')) a.href = CONFIG.marketUrl;
+})();
+
+// Grille d'options : Maya-Market (adresse de config.js), Abonnement et Assistance.
+(() => {
+  const mk2 = document.getElementById('op-market');
+  if (mk2 && /^https:\/\//.test(CONFIG.marketUrl || '')) mk2.href = CONFIG.marketUrl;
+  document.querySelectorAll('.opts [data-tabgo]:not(#op-sub)').forEach((b) => b.addEventListener('click', () => {
+    if (b.dataset.tabgo === 'compte') { location.hash = '#/compte'; return; }
+    setTab(b.dataset.tabgo);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }));
+  const sb = document.getElementById('op-sub');
+  if (sb) sb.addEventListener('click', () => { setTab('liens'); setTimeout(() => { const c = document.getElementById('sub-card'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 80); });
+  const h = document.getElementById('op-help');
+  if (h) h.onclick = () => { const f = document.getElementById('sp-fab'); if (f) f.click(); };
+})();
 
 // Application Android : bouton « Scanner un QR de paiement » (lecteur de QR du téléphone).
 (() => {

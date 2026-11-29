@@ -32,6 +32,10 @@ export const CONFIG = {
     key: 'sb_publishable_5I-c13DK_gRqIep_YwEBtg_g76CXbXG',
   },
 
+  // Maya-Market : vitrine publique des boutiques publiées depuis MAYA-PAY (bouton de l'écran Payer).
+  // Changez seulement cette adresse le jour où vous achetez votre propre domaine.
+  marketUrl: 'https://boutiki.techmali.tech/',
+
   // Opérateurs proposés au client (les formules sont dans la base, table mayapay.operators).
   operators: [
     { id: 'orange', label: 'Orange Money' },

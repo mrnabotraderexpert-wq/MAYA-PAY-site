@@ -116,6 +116,21 @@
       <div id="vendor-grid" class="vendor-grid">
         <div class="vendor-main">
           <button id="scan-qr" class="btn secondary block" type="button" hidden data-tab="creer"><svg class="ic"><use href="#i-link"/></svg>Scanner un QR de paiement</button>
+          <a id="market-link" class="btn market-btn block" href="https://boutiki.techmali.tech/" target="_blank" rel="noopener noreferrer"><span class="mk-ic" aria-hidden="true"><svg class="ic"><use href="#i-store"/></svg></span><span class="mk-tx"><strong>Voir le Maya-Market</strong><small>Les boutiques publiées depuis MAYA-PAY</small></span><svg class="ic mk-go" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+
+          <section class="card opts-card" data-tab="creer" aria-labelledby="opts-t">
+            <h2 id="opts-t" class="opts-title">Mes services</h2>
+            <nav class="opts" aria-label="Options">
+            <button type="button" data-tabgo="creer"><span class="op-ic"><svg class="ic"><use href="#i-link"/></svg></span>Créer un lien</button>
+            <button type="button" data-tabgo="vitrine"><span class="op-ic alt"><svg class="ic"><use href="#i-store"/></svg></span>Ma vitrine</button>
+            <button type="button" data-tabgo="liens"><span class="op-ic"><svg class="ic"><use href="#i-clock"/></svg></span>Mes liens</button>
+            <button type="button" data-tabgo="compte"><span class="op-ic alt"><svg class="ic"><use href="#i-userphone"/></svg></span>Mon compte</button>
+            <a id="op-market" href="https://boutiki.techmali.tech/" target="_blank" rel="noopener noreferrer"><span class="op-ic alt"><svg class="ic"><use href="#i-shop-phone"/></svg></span>Maya-Market</a>
+            <button type="button" id="op-sub" data-tabgo="liens"><span class="op-ic"><svg class="ic"><use href="#i-bolt"/></svg></span>Abonnement</button>
+            <button type="button" id="op-help"><span class="op-ic alt"><svg class="ic"><use href="#i-chat"/></svg></span>Assistance</button>
+            <a href="privacy.html" target="_blank" rel="noopener"><span class="op-ic"><svg class="ic"><use href="#i-shield"/></svg></span>Confidentialité</a>
+          </nav>
+          </section>
           <article class="card hero-card" data-tab="creer">
             <div class="hero-head">
               <span class="hero-ic" aria-hidden="true"><svg class="ic"><use href="#i-link"/></svg></span>
@@ -581,13 +596,13 @@
     <!-- Compte vendeur : connexion, inscription, mot de passe oublié, puis statut du vendeur -->
     <section id="view-account" hidden>
       <article class="auth">
-        <a class="auth-logo" href="./" aria-label="MAYA-PAY, accueil"><img src="logo.png" width="280" height="55" alt="MAYA-PAY"></a>
+        <header class="auth-hero"><a class="auth-tile" href="./" aria-label="MAYA-PAY, accueil"><img src="icon-192.png" width="56" height="56" alt=""></a><h1 id="ac-title">Bienvenue !</h1><p id="ac-sub" class="auth-sub">Connectez-vous pour accéder à votre compte MAYA-PAY</p></header>
         <div id="ac-form-box">
           <form id="ac-form" class="auth-form" novalidate>
-            <h1 id="ac-title">Connexion</h1>
-            <div id="ac-f-email" class="field"><label for="ac-email">E-mail</label><input id="ac-email" type="email" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" maxlength="254" placeholder="vous@exemple.com"></div>
-            <div id="ac-f-pass" class="field"><label for="ac-pass">Mot de passe</label><input id="ac-pass" type="password" autocomplete="current-password" maxlength="72" placeholder="Votre mot de passe"></div>
-            <div id="ac-f-pass2" class="field" hidden><label for="ac-pass2">Confirmer le mot de passe</label><input id="ac-pass2" type="password" autocomplete="new-password" maxlength="72" placeholder="Répétez le mot de passe"></div>
+                        <div id="ac-f-email" class="field"><label for="ac-email">✉️ Adresse e-mail</label><input id="ac-email" type="email" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" maxlength="254" placeholder="vous@exemple.com"></div>
+            <div id="ac-f-pass" class="field"><label for="ac-pass">🔒 Mot de passe</label><input id="ac-pass" type="password" autocomplete="current-password" maxlength="72" placeholder="Votre mot de passe"></div>
+            <div id="ac-f-pass2" class="field" hidden><label for="ac-pass2">🔒 Confirmer le mot de passe</label><input id="ac-pass2" type="password" autocomplete="new-password" maxlength="72" placeholder="Répétez le mot de passe"></div>
+            <div id="ac-forgot" class="auth-forgot"></div>
             <p id="ac-err" class="err" role="alert"></p>
             <p id="ac-note" class="auth-note" role="status" hidden></p>
             <button id="ac-submit" class="btn primary block big" type="submit">Se connecter</button>
