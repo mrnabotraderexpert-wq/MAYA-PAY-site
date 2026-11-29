@@ -81,6 +81,8 @@ export const expressSave = (v) => rpc('mayapay_express_save', { p_id: v.id || nu
 export const expressGet = (id) => rpc('mayapay_express_get', { p_id: id });
 // Profil de la vitrine (bannière, WhatsApp, ville, slogan, réseaux) : réservé au propriétaire (id + clé), vérifié et normalisé par le serveur.
 export const expressProfileSave = (v) => rpc('mayapay_express_profile_save', { p_id: v.id, p_key: v.key, p_banner: v.bn || null, p_whatsapp: v.wa || null, p_city: v.ci || null, p_slogan: v.sl || null, p_facebook: v.fb || null, p_instagram: v.ig || null, p_tiktok: v.tt || null }, 30000);
+// Suppression définitive de la vitrine, de ses produits et de ses commandes (id + clé privée, vérifiées par le serveur).
+export const expressDelete = (id, key) => rpc('mayapay_express_delete', { p_id: id, p_key: key });
 // Le client valide son panier : le serveur crée un lien de paiement MAYA-PAY (24 h) et retourne son identifiant.
 export const expressOrder = (id, items, buyer, phone) => rpc('mayapay_express_order', { p_id: id, p_items: items, p_buyer: buyer, p_phone: phone }, 30000);
 // Commandes reçues (clé privée de la vitrine), avec l'état du paiement vérifié par SMS.

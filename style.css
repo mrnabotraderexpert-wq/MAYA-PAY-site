@@ -658,3 +658,17 @@ body.has-tabbar .foot { padding-bottom: 96px; }
 .more-opts > summary small { display: block; font-weight: 500; color: var(--mute); }
 .more-opts[open] > summary { border-bottom: 1px solid var(--line); margin-bottom: 12px; }
 .help-card .import-box { margin: 12px 0; }
+
+.linkish.danger { display: block; margin: 14px auto 0; color: var(--bad); font-weight: 600; }
+#x-del-msg:empty { display: none; }
+
+/* Studio de bannières : modèles visibles */
+.bs-sec { margin: 14px 0; }
+.bs-lab { margin: 0 0 6px; font-weight: 700; color: var(--navy); }
+.bs-models { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+@media (min-width: 480px) { .bs-models { grid-template-columns: repeat(3, 1fr); } }
+.bs-model { display: grid; gap: 4px; padding: 6px; border: 2px solid var(--line); border-radius: 12px; background: #fff; font: inherit; cursor: pointer; }
+.bs-model[aria-pressed="true"] { border-color: var(--orange); background: #FFF3E3; }
+.bs-model-img svg { display: block; width: 100%; height: auto; aspect-ratio: 8 / 3; border-radius: 8px; }
+.bs-model-name { font-size: .75rem; font-weight: 600; color: var(--ink); }
+.bs-photo { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }

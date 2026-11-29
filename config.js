@@ -54,9 +54,6 @@ export const CONFIG = {
   // Maya Express (vitrine en ligne) : nombre maximum de produits par vitrine (30 côté serveur).
   express: { maxProducts: 30, thumbMaxChars: 9000 }, // photo de produit : petit JPEG carré (≈ 6 Ko), 12 000 caractères max côté serveur
 
-  // Assistant IA facultatif du créateur de bannière (fonction « maya-ia » du second projet Supabase).
-  // Laissez url vide pour désactiver : seul l'assistant local fonctionne. Ex. 'https://XXXX.supabase.co/functions/v1/maya-ia'
-  ai: { url: 'https://xbjqhqdjjlqohbzjwwit.supabase.co/functions/v1/maya-ia' },
 
   // Rafraîchissement automatique de la page de suivi du vendeur (secondes).
   trackRefreshSeconds: 10,
