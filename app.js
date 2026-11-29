@@ -1,11 +1,11 @@
 import { CONFIG } from './config.js';
 import { validatePayment, validatePayer, parseHash, formatAmount, normalizeNumber } from './link.js';
-import { adsPublic, importBoutique, importProduits, serverReady, validId, validKey, createLink, getLink, startSession, CONSENT_VERSION, smsResult, vendorStatus, subInfo, subOrder } from './api.js';
+import { adsPublic, importBoutique, importProduits, serverReady, validId, validKey, createLink, getLink, startSession, CONSENT_VERSION, smsResult, vendorStatus, subInfo, subOrder, vendorGet, vendorSave, vendorClear } from './api.js';
 import { toTelUri, isLikelyMobile, operatorLabel } from './ussd.js';
 import { drawQr } from './qr.js';
 import { setupCart } from './cart.js';
 import { initExpress } from './express.js';
-import { initAccount } from './account.js';
+import { initAccount, loggedIn } from './account.js';
 
 const $ = (id) => document.getElementById(id);
 const STORE_KEY = 'mayapay.vendor';
@@ -505,6 +505,43 @@ async function renderAd() {
   box.hidden = false;
 }
 
+// Nom commercial et numéros : enregistrés dès la saisie, puis rattachés au compte (ils restent jusqu'à modification).
+let vendorDirty = false, vendorTimer;
+// À la déconnexion : on retire ces infos de l'appareil (elles restent sur le compte et reviennent à la connexion).
+window.addEventListener('mayapay:logout', () => {
+  clearTimeout(vendorTimer); vendorDirty = false;
+  fields.n.value = ''; fields.po.value = ''; fields.pm.value = '';
+  store.set({ n: '', po: '', pm: '' });
+  $('forget').hidden = !vendorPhoto;
+});
+function saveVendorInfo() {
+  const v = { n: fields.n.value.trim(), po: fields.po.value.trim(), pm: fields.pm.value.trim() };
+  store.set(v);
+  $('forget').hidden = !(v.n || v.po || v.pm || vendorPhoto);
+  if (!loggedIn()) return;
+  clearTimeout(vendorTimer);
+  vendorTimer = setTimeout(() => { vendorSave(v.n, v.po, v.pm).then(() => { vendorDirty = false; }).catch(() => { /* réessayé à la prochaine modification */ }); }, 600);
+}
+for (const k of ['n', 'po', 'pm']) {
+  fields[k].addEventListener('input', () => { vendorDirty = true; });
+  fields[k].addEventListener('change', saveVendorInfo);
+}
+async function loadVendorInfo() {
+  if (!loggedIn() || vendorDirty) return;
+  try {
+    const r = await vendorGet();
+    if (!r || !r.ok || vendorDirty) return;
+    if (r.n || r.po || r.pm) {
+      fields.n.value = r.n || ''; fields.po.value = r.po || ''; fields.pm.value = r.pm || '';
+      store.set({ n: r.n || '', po: r.po || '', pm: r.pm || '' });
+      $('forget').hidden = false;
+    } else {
+      const s = store.get(); // première connexion : on rattache au compte ce qui est déjà enregistré ici
+      if (s.n || s.po || s.pm) vendorSave(s.n || '', s.po || '', s.pm || '').catch(() => { /* ignoré */ });
+    }
+  } catch { /* hors ligne : les valeurs de l'appareil restent affichées */ }
+}
+
 function showVendor() {
   document.title = 'MAYA-PAY – Liens de paiement Orange Money et Moov Money au Mali';
   show('view-vendor');
@@ -520,6 +557,7 @@ function showVendor() {
   refreshSub();
   renderAd();
   express.render();
+  loadVendorInfo();
 }
 
 const cart = setupCart();
@@ -569,6 +607,7 @@ $('form').addEventListener('submit', async (e) => {
   lastLink = link;
   const links = [{ id: created.id, key: created.key, n: r.value.n, a: r.value.a, t: Date.now() }, ...(store.get().links || [])].slice(0, 10);
   store.set({ n: r.value.n, po: r.value.po, pm: r.value.pm, h: r.value.h, links });
+  if (loggedIn()) vendorSave(r.value.n, r.value.po || '', r.value.pm || '').catch(() => { /* ignoré */ });
   syncNativeWatch();
   $('forget').hidden = false;
   renderRecent();
@@ -622,11 +661,13 @@ $('r-new').addEventListener('click', () => {
 $('forget').addEventListener('click', () => {
   store.clear();
   fields.n.value = ''; fields.po.value = ''; fields.pm.value = '';
+  vendorDirty = false;
+  if (loggedIn()) vendorClear().catch(() => { /* ignoré */ });
   vendorPhoto = '';
   store.set({ photo: '' });
   renderPhoto();
   $('forget').hidden = true;
-  toast('Nom, photo et numéros effacés de cet appareil.');
+  toast(loggedIn() ? 'Nom, photo et numéros effacés de cet appareil et de votre compte.' : 'Nom, photo et numéros effacés de cet appareil.');
   refreshSub();
 });
 

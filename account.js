@@ -323,6 +323,7 @@ function setupProfile() {
     write(null);
     refreshMenu();
     if (s && s.at) authSignOut(s.at).catch(() => {});
+    window.dispatchEvent(new Event('mayapay:logout'));
     ctx.toast('Déconnecté.');
     go('#/');
   };

@@ -135,3 +135,8 @@ export const adminVendors = (pass, status, q) => rpc('mayapay_admin_vendors', { 
 export const adminVendorSet = (pass, user, action, note) => rpc('mayapay_admin_vendor_set', { p_pass: pass, p_user: user, p_action: action, p_note: note || null });
 export const adminReports = (pass, status) => rpc('mayapay_admin_reports', { p_pass: pass, p_status: status || '' });
 export const adminReportSet = (pass, id, status, note) => rpc('mayapay_admin_report_set', { p_pass: pass, p_id: id, p_status: status, p_note: note || null });
+
+// Infos du vendeur (nom commercial, numéros) enregistrées sur son compte : elles restent jusqu'à ce qu'il les modifie.
+export const vendorGet = () => rpc('mayapay_vendor_get', {});
+export const vendorSave = (n, po, pm) => rpc('mayapay_vendor_save', { p_n: n, p_po: po, p_pm: pm });
+export const vendorClear = () => rpc('mayapay_vendor_clear', {});
