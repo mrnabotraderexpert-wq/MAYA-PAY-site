@@ -595,3 +595,17 @@ input:focus, select:focus { border-color: var(--navy); outline: 3px solid rgba(2
 .bs-chip { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--ink); font: inherit; font-size: 14px; cursor: pointer; }
 .bs-chip[aria-pressed="true"] { background: var(--navy); border-color: var(--navy); color: #fff; }
 .bs-dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+
+/* Créateur de bannière : zone de saisie avec « + » (photo) et flèche d'envoi */
+.bs-comp { border: 2px solid #D3DCF1; border-radius: 22px; padding: 8px 12px 10px; margin: 10px 0 6px; background: var(--card); }
+.bs-comp:focus-within { border-color: var(--navy); outline: 3px solid rgba(247, 135, 15, .35); }
+.bs-comp input[type="text"] { width: 100%; height: 48px; border: 0; border-radius: 0; box-shadow: none; outline: 0; background: transparent; font: inherit; font-size: 16px; color: var(--ink); padding: 0 2px; }
+.bs-comp-row { display: flex; align-items: center; gap: 10px; }
+.bs-sp { flex: 1; }
+.bs-plus, .bs-send { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: var(--card); color: var(--ink); font: inherit; font-size: 24px; line-height: 1; cursor: pointer; padding: 0; }
+.bs-send { background: var(--navy); border-color: var(--navy); color: #fff; }
+.bs-send:disabled { opacity: .5; }
+.bs-thumb { position: relative; display: inline-block; }
+.bs-thumb[hidden] { display: none; }
+.bs-thumb img { width: 44px; height: 44px; object-fit: cover; border-radius: 10px; display: block; }
+.bs-thumb-x { position: absolute; top: -7px; right: -7px; width: 22px; height: 22px; border-radius: 50%; border: 0; background: #333; color: #fff; font-size: 15px; line-height: 1; cursor: pointer; padding: 0; }

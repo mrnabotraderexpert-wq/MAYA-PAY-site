@@ -1,5 +1,5 @@
 // Bannières Maya Express : 10 mises en page × 10 palettes = 100 modèles.
-// L'assistant est 100 % local : la demande du vendeur n'est ni envoyée ni enregistrée.
+// L'assistant local ne quitte pas le téléphone ; l'IA n'est utilisée que si le vendeur coche la case. La photo importée reste toujours sur le téléphone.
 // Le résultat est un JPEG 8:3 de moins de 58 000 caractères, le même format que la bannière choisie dans la galerie.
 const P = [['Or et noir', '#111111', '#2c2c2c', '#f5c542', '#ffffff'], ['Rouge vif', '#b3001b', '#ff3b30', '#ffd166', '#ffffff'],
   ['Bleu océan', '#0a3d91', '#1ea1f2', '#ffffff', '#ffffff'], ['Vert nature', '#0b6e3a', '#34c759', '#fff3b0', '#ffffff'],
@@ -12,6 +12,8 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 
 export function renderSvg(o) {
   const [, c1, c2, a, tx] = P[o.p], l = o.l, id = 'bg' + Math.random().toString(36).slice(2, 8);
+  const ph = typeof o.ph === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(o.ph) ? o.ph : '';
+  const bg = ph ? `<image href="${ph}" width="${W}" height="${H}" preserveAspectRatio="xMidYMid slice"/><rect width="${W}" height="${H}" fill="#000" opacity=".45"/>` : `<rect width="${W}" height="${H}" fill="url(#${id})"/>`;
   let d = '', i;
   if (l === 1) d = `<circle cx="1050" cy="130" r="190" fill="${a}" opacity=".25"/><circle cx="1130" cy="370" r="120" fill="${a}" opacity=".4"/>`;
   if (l === 2) d = `<polygon points="760,0 1200,0 1200,450 560,450" fill="${a}" opacity=".22"/>`;
@@ -29,7 +31,7 @@ export function renderSvg(o) {
     const big = l === 7;
     b = (big ? '' : `<circle cx="1090" cy="90" r="68" fill="${a}"/>`) + `<text x="${big ? 1040 : 1090}" y="${big ? 250 : 101}" text-anchor="middle" font-size="${big ? 72 : 34}" font-weight="800" fill="${c1}">${esc(o.b)}</text>`;
   }
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="Arial,Helvetica,sans-serif"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs><rect width="${W}" height="${H}" fill="url(#${id})"/>${d}<text x="${x}" y="225" text-anchor="${an}" font-size="${sz}" font-weight="800" fill="${tx}">${esc(t)}</text><text x="${x}" y="305" text-anchor="${an}" font-size="36" fill="${a}">${esc(String(o.s || '').slice(0, 60))}</text>${b}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="Arial,Helvetica,sans-serif"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs>${bg}${d}<text x="${x}" y="225" text-anchor="${an}" font-size="${sz}" font-weight="800" fill="${tx}">${esc(t)}</text><text x="${x}" y="305" text-anchor="${an}" font-size="36" fill="${a}">${esc(String(o.s || '').slice(0, 60))}</text>${b}</svg>`;
 }
 
 const CATS = [[/v[êe]tement|mode|habit|robe|boubou|pagne|chaussure/, 'Nouvelle collection', 'Mode et style'],
@@ -77,10 +79,10 @@ export function toJpeg(o, max = 58000) {
 }
 
 // Appel facultatif à l'IA (fonction maya-ia). Toute erreur ou lenteur → l'appelant retombe sur l'assistant local.
-async function askRemote(ai, message, cur) {
-  const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), 14000);
+async function askRemote(ai, message, cur, img = false) {
+  const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), img ? 50000 : 14000);
   try {
-    const r = await fetch(ai.url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: ai.id, key: ai.key, message, current: cur }), signal: ctrl.signal });
+    const r = await fetch(ai.url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: ai.id, key: ai.key, message, current: cur, mode: img ? 'image' : 'text' }), signal: ctrl.signal });
     const d = await r.json().catch(() => ({}));
     if (r.status === 429) throw Object.assign(new Error('limit'), { code: 'limit' });
     if (!r.ok || !d.ok) throw new Error('ai');
@@ -92,16 +94,56 @@ const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls)
 const field = (label, input) => { const f = mk('div', 'field'), lb = mk('label', '', label), w = mk('div', 'inp'); lb.htmlFor = input.id; w.append(input); f.append(lb, w); return f; };
 const input = (id, ph, max) => { const i = mk('input'); i.id = id; i.type = 'text'; i.maxLength = max; i.placeholder = ph; i.autocomplete = 'off'; return i; };
 
+// Image (photo du vendeur ou image dessinée par l'IA) → JPEG 8:3 pour le fond de la bannière, traitée sur le téléphone.
+function fitImage(src) {
+  return new Promise((res, rej) => {
+    const im = new Image();
+    im.onerror = () => rej(new Error('decode'));
+    im.onload = () => {
+      const w = 640, h = 240, c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      const k = Math.max(w / im.width, h / im.height), dw = im.width * k, dh = im.height * k;
+      c.getContext('2d').drawImage(im, (w - dw) / 2, (h - dh) / 2, dw, dh);
+      for (const q of [0.72, 0.6, 0.5]) {
+        const d = c.toDataURL('image/jpeg', q);
+        if (/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(d) && d.length <= 90000) return res(d);
+      }
+      rej(new Error('too_big'));
+    };
+    im.src = src;
+  });
+}
+function readPhoto(file) {
+  return new Promise((res, rej) => {
+    if (!file || !/^image\//.test(file.type) || file.size > 15e6) return rej(new Error('type'));
+    const fr = new FileReader();
+    fr.onerror = () => rej(new Error('read'));
+    fr.onload = () => fitImage(fr.result).then(res, rej);
+    fr.readAsDataURL(file);
+  });
+}
+
 // Fenêtre de création. init : { t, s } (nom de la boutique et slogan). done(jpegDataUri) est appelé quand le vendeur valide.
 export function openBannerStudio(init, done) {
   let o = { l: 0, p: 0, t: String(init.t || '').slice(0, 40) || 'Ma boutique', s: String(init.s || '').slice(0, 60), b: '' };
   const back = mk('div', 'bs'), box = mk('div', 'bs-box'), prev = mk('div', 'bs-prev');
   box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', 'Créer une bannière');
-  const ia = input('bs-ia', 'Ex. bannière rouge pour mes vêtements, -30%', 120), go = mk('button', 'btn primary small', 'Modifier avec l’assistant'), msg = mk('p', 'hint');
-  go.type = 'button'; msg.setAttribute('aria-live', 'polite');
+  const ia = input('bs-ia', 'Que voulez-vous faire ? Ex. bannière rouge, -30%', 120), go = mk('button', 'bs-send', '→'), msg = mk('p', 'hint');
+  go.type = 'button'; go.setAttribute('aria-label', 'Envoyer à l’assistant'); msg.setAttribute('aria-live', 'polite');
+  ia.setAttribute('aria-label', 'Votre demande');
+  const comp = mk('div', 'bs-comp'), crow = mk('div', 'bs-comp-row'), plus = mk('button', 'bs-plus', '+'), file = mk('input');
+  const thumb = mk('span', 'bs-thumb'), timg = mk('img'), rm = mk('button', 'bs-thumb-x', '×');
+  plus.type = 'button'; plus.setAttribute('aria-label', 'Ajouter une photo de fond');
+  file.type = 'file'; file.accept = 'image/*'; file.hidden = true;
+  rm.type = 'button'; rm.setAttribute('aria-label', 'Retirer la photo');
+  timg.alt = ''; thumb.hidden = true; thumb.append(timg, rm);
+  crow.append(plus, thumb, mk('span', 'bs-sp'), go); comp.append(ia, crow, file);
   const useAi = mk('input'), aiLab = mk('label', 'hint');
   useAi.type = 'checkbox'; useAi.id = 'bs-ai'; aiLab.htmlFor = 'bs-ai';
-  aiLab.append(useAi, ' Utiliser l’IA (votre demande, le titre et le sous-titre sont envoyés à Google Gemini)');
+  const useImg = mk('input'), imgLab = mk('label', 'hint');
+  useImg.type = 'checkbox'; useImg.id = 'bs-img'; imgLab.htmlFor = 'bs-img';
+  imgLab.append(useImg, ' Dessiner le fond avec l’IA (3 images par jour ; votre demande est envoyée à Google et à Cloudflare)');
+  aiLab.append(useAi, ' Utiliser l’IA (votre demande, le titre et le sous-titre sont envoyés à Google Gemini ; la photo reste sur votre téléphone)');
   const t = input('bs-t', 'Titre', 40), s = input('bs-s', 'Sous-titre', 60), b = input('bs-b', 'Ex. -30%', 8);
   const chips = (label, names, key, dot) => {
     const row = mk('div', 'bs-chips'); row.setAttribute('role', 'group'); row.setAttribute('aria-label', label);
@@ -122,17 +164,25 @@ export function openBannerStudio(init, done) {
     t.value = o.t; s.value = o.s; b.value = o.b;
     rowL.querySelectorAll('.bs-chip').forEach((c, i) => c.setAttribute('aria-pressed', String(i === o.l)));
     rowP.querySelectorAll('.bs-chip').forEach((c, i) => c.setAttribute('aria-pressed', String(i === o.p)));
+    thumb.hidden = !o.ph; if (o.ph) timg.src = o.ph;
   }
   const close = () => { document.removeEventListener('keydown', esc2); back.remove(); };
   const esc2 = (e) => { if (e.key === 'Escape') close(); };
   go.onclick = async () => {
     const q = ia.value;
     let pre = '';
-    if (init.ai && useAi.checked) {
-      go.disabled = true; msg.textContent = 'L’IA réfléchit…';
+    if (init.ai && (useAi.checked || useImg.checked)) {
+      const wantImg = useImg.checked;
+      go.disabled = true; msg.textContent = wantImg ? 'L’IA dessine votre bannière… (jusqu’à 30 secondes)' : 'L’IA réfléchit…';
       try {
-        const d = await askRemote(init.ai, q, o);
-        o = { ...o, ...d.o }; msg.textContent = d.reply || 'Fait.'; sync(); go.disabled = false; return;
+        const d = await askRemote(init.ai, q, { l: o.l, p: o.p, t: o.t, s: o.s, b: o.b }, wantImg);
+        o = { ...o, ...d.o };
+        let extra = '';
+        if (wantImg) {
+          if (d.img) { try { o.ph = await fitImage(d.img); } catch { extra = ' (l’image n’a pas pu être utilisée)'; } }
+          else extra = ' (image indisponible pour le moment)';
+        }
+        msg.textContent = (d.reply || 'Fait.') + extra; sync(); go.disabled = false; return;
       } catch (e) { pre = (e.code === 'limit' ? 'Limite du jour atteinte pour l’IA.' : 'L’IA ne répond pas.') + ' Assistant local : '; }
       go.disabled = false;
     }
@@ -140,6 +190,15 @@ export function openBannerStudio(init, done) {
     msg.textContent = pre + (ch.length ? 'Fait : ' + ch.join(', ') + '.' : 'Je n’ai pas compris. Essayez une couleur, un titre entre guillemets, un pourcentage ou un type de produit.');
     sync();
   };
+  plus.onclick = () => file.click();
+  file.onchange = async () => {
+    const f = file.files && file.files[0]; file.value = '';
+    if (!f) return;
+    msg.textContent = 'Préparation de la photo…';
+    try { o.ph = await readPhoto(f); msg.textContent = 'Photo ajoutée comme fond de la bannière.'; sync(); }
+    catch { msg.textContent = 'Cette photo ne peut pas être utilisée. Essayez une photo JPEG ou PNG.'; }
+  };
+  rm.onclick = () => { delete o.ph; msg.textContent = 'Photo retirée.'; sync(); };
   ia.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); go.click(); } });
   [[t, 't'], [s, 's'], [b, 'b']].forEach(([el, k]) => el.addEventListener('input', () => { o[k] = el.value; prev.innerHTML = renderSvg(o); }));
   no.onclick = close;
@@ -148,7 +207,7 @@ export function openBannerStudio(init, done) {
     err.textContent = ''; ok.disabled = true;
     try { done(await toJpeg(o)); close(); } catch { err.textContent = 'La bannière n’a pas pu être créée. Réessayez.'; ok.disabled = false; }
   };
-  box.append(prev, mk('p', 'hint', 'Choisissez une mise en page et des couleurs, ou écrivez ce que vous voulez.'), rowL, rowP, field('Votre demande', ia), ...(init.ai ? [aiLab] : []), go, msg,
+  box.append(prev, mk('p', 'hint', 'Écrivez ce que vous voulez, ajoutez une photo avec +, ou choisissez une mise en page et des couleurs.'), comp, ...(init.ai ? [aiLab, imgLab] : []), msg, rowL, rowP,
     field('Titre', t), field('Sous-titre', s), field('Badge', b), err, ok, no);
   back.append(box); document.body.append(back); document.addEventListener('keydown', esc2);
   sync(); ia.focus();
