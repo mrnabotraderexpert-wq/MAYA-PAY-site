@@ -42,6 +42,7 @@ const saved = () => ctx.store.get().express || {};
 const canManage = (s = saved()) => validId(s.id) && (validKey(s.key) || ctx.loggedIn());
 let mineState = ''; // '' = pas encore chargée, 'ok' = vitrine du compte chargée, 'none' = aucun vitrine sur le compte
 let mineBusy = null;
+let mergedCount = 0; // produits du serveur réintégrés dans un formulaire déjà modifié
 let editedSince = false; // le vendeur a modifié le formulaire : ne jamais écraser sa saisie par le serveur
 const keep = (patch) => ctx.store.set({ express: { ...saved(), ...patch } });
 const shopLink = (id) => `${location.origin}${location.pathname.replace(/index\.html$/, '')}#/express?s=${id}`;
@@ -149,6 +150,26 @@ function fillProducts(list) {
   if (!ul.children.length) addRow('', '', false);
   sync();
 }
+// Ajoute au formulaire les produits du serveur qui n'y figurent pas (comparaison par nom) : jamais de perte silencieuse du catalogue.
+function mergeProducts(list) {
+  const ul = $('x-lines');
+  const have = new Set([...ul.children].map((li) => clean(li.querySelector('.x-name').value).toLowerCase()).filter(Boolean));
+  let added = 0;
+  for (const r of (Array.isArray(list) ? list : [])) {
+    const nm = clean(r.n);
+    if (!nm || have.has(nm.toLowerCase())) continue;
+    for (const li of [...ul.children]) {
+      if (!li.querySelector('.x-name').value.trim() && !li.querySelector('.x-price').value.trim() && !li._ph) li.remove();
+    }
+    if (ul.children.length >= MAX) break;
+    addRow(nm.slice(0, 40), String(r.p ?? ''), false, typeof r.i === 'string' ? r.i : '');
+    have.add(nm.toLowerCase());
+    added++;
+  }
+  if (!ul.children.length) addRow('', '', false);
+  sync();
+  return added;
+}
 // Retourne 'ok' (chargée), 'none' (aucune vitrine sur ce compte) ou 'fail' (réseau / compte non reconnu).
 function loadMyShop() {
   if (!ctx.loggedIn()) return Promise.resolve('none');
@@ -180,6 +201,8 @@ function loadMyShop() {
       if (Object.values(pr).some(Boolean)) $('xp-box').open = true;
     } else {
       keep({ id: r.id });
+      // Le vendeur a déjà saisi quelque chose : on n'écrase rien, mais on réintègre les produits du serveur absents du formulaire.
+      mergedCount = mergeProducts(r.products);
     }
     renderResult();
     // Page Boutiki déjà publiée ? (facultatif : sans effet si indisponible)
@@ -414,6 +437,7 @@ function setupVendor() {
         const st = await loadMyShop();
         if (st === 'fail') { err.textContent = 'Impossible de charger votre vitrine pour le moment. Vérifiez internet puis réessayez.'; return; }
         if (st === 'ok' && !editedSince) { err.textContent = 'Votre vitrine existante vient d’être chargée. Vérifiez-la, puis touchez de nouveau « Mettre à jour ma vitrine ».'; return; }
+        if (st === 'ok' && mergedCount) { const k = mergedCount; mergedCount = 0; err.textContent = k + ' produit(s) déjà présents dans votre vitrine ont été remis dans la liste pour ne rien perdre. Vérifiez, retirez ce que vous voulez supprimer, puis touchez de nouveau « Mettre à jour ma vitrine ».'; return; }
       }
       const s = saved();
       const r = await expressSave({ id: s.id, key: s.key, n, po, pm, ph: ctx.getPhoto(), products: items.map(({ ph, ...r }) => (ph ? { ...r, i: ph } : r)) });
@@ -431,7 +455,19 @@ function setupVendor() {
         profileErr = PROFILE_ERR[pe && pe.code] || 'Le profil de la vitrine n’a pas pu être enregistré. Réessayez.';
       }
       ctx.toast(s.id ? 'Vitrine mise à jour.' : 'Vitrine créée.');
-      if (ctx.claim) ctx.claim(); // rattache la vitrine au compte connecté, s'il y en a un
+      if (ctx.claim) { try { await ctx.claim(); } catch {} } // rattache la vitrine au compte connecté, s'il y en a un
+      // Publication automatique sur Boutiki à chaque enregistrement : les produits restent dans MAYA-PAY (modifiables, ajout, suppression)
+      // et la page Boutiki est créée ou mise à jour en même temps. Un échec n'annule jamais l'enregistrement de la vitrine.
+      let bkErr = '';
+      try {
+        const kk = validKey(r.key) ? r.key : saved().key;
+        const pr = await publishBoutiki(r.id, kk || null);
+        if (pr && pr.ok) { keep({ bk: pr.slug }); showBoutiki(pr.slug); ctx.toast(pr.created ? 'Vitrine enregistrée et publiée sur Boutiki.' : 'Vitrine et page Boutiki mises à jour.'); }
+        else bkErr = BK_ERR[pr && pr.error] || 'Publication sur Boutiki impossible pour le moment.';
+      } catch (be) {
+        bkErr = BK_ERR[be && be.code] || 'Publication sur Boutiki impossible pour le moment. Touchez « Publier sur Boutiki » pour réessayer.';
+      }
+      if (bkErr && !profileErr) { err.textContent = 'Vitrine enregistrée, mais ' + bkErr.charAt(0).toLowerCase() + bkErr.slice(1); }
       if (profileErr) { err.textContent = 'Vitrine enregistrée, mais ' + profileErr.charAt(0).toLowerCase() + profileErr.slice(1); $('xp-box').open = true; }
       renderResult();
     } catch (e) {
@@ -449,7 +485,8 @@ function setupVendor() {
         renderResult();
         err.textContent = 'Cette vitrine n’est plus accessible depuis cet appareil. Touchez de nouveau le bouton pour en créer une nouvelle.';
       } else {
-        err.textContent = e && e.code === 'rate_limited' ? 'Trop de demandes. Réessayez dans une heure.'
+        err.textContent = e && e.code === 'catalog_conflict' ? 'Protection : cet enregistrement aurait supprimé plus de la moitié de vos produits. Rien n’a été supprimé. Rechargez la page pour retrouver votre catalogue complet, puis modifiez-le.'
+          : e && e.code === 'rate_limited' ? 'Trop de demandes. Réessayez dans une heure.'
           : e && e.code === 'invalid_product_photo' ? 'Une photo de produit ne peut pas être utilisée. Retirez-la ou changez-la.'
           : e && e.code === 'invalid_photo' ? 'La photo ne peut pas être utilisée. Changez-la dans le formulaire ci-dessus.'
           : 'Connexion impossible. Réessayez.';
