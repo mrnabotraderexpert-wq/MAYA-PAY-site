@@ -3,7 +3,7 @@
 // du vendeur (comme pour les liens de paiement) et crée le lien de paiement. Le paiement lui-même reste celui de MAYA-PAY.
 import { CONFIG } from './config.js';
 import { formatAmount, normalizeNumber } from './link.js';
-import { validId, validKey, expressSave, expressProfileSave, expressGet, expressOrder, expressOrders, expressDelete, publishBoutiki } from './api.js';
+import { validId, validKey, expressSave, expressProfileSave, expressGet, expressOrder, expressOrders, expressDelete, publishBoutiki, myShop, publishStatus } from './api.js';
 import { drawQr } from './qr.js';
 import { openBannerStudio } from './banner.js';
 
@@ -38,6 +38,11 @@ export function initExpress(c) {
 
 /* ---------- Espace vendeur : mes produits, ma vitrine ---------- */
 const saved = () => ctx.store.get().express || {};
+// Vitrine gérable depuis cet appareil : clé locale valide, OU compte connecté (le serveur reconnaît alors le propriétaire sans clé).
+const canManage = (s = saved()) => validId(s.id) && (validKey(s.key) || ctx.loggedIn());
+let mineState = ''; // '' = pas encore chargée, 'ok' = vitrine du compte chargée, 'none' = aucun vitrine sur le compte
+let mineBusy = null;
+let editedSince = false; // le vendeur a modifié le formulaire : ne jamais écraser sa saisie par le serveur
 const keep = (patch) => ctx.store.set({ express: { ...saved(), ...patch } });
 const shopLink = (id) => `${location.origin}${location.pathname.replace(/index\.html$/, '')}#/express?s=${id}`;
 
@@ -136,6 +141,68 @@ function sync() {
   keep({ products: draft() });
 }
 
+/* ---------- Vitrine du compte connecté : chargée depuis le serveur (sans clé) ---------- */
+function fillProducts(list) {
+  const ul = $('x-lines');
+  ul.replaceChildren();
+  for (const r of (Array.isArray(list) ? list : []).slice(0, MAX)) addRow(String(r.n ?? ''), String(r.p ?? ''), false, typeof r.i === 'string' ? r.i : '');
+  if (!ul.children.length) addRow('', '', false);
+  sync();
+}
+// Retourne 'ok' (chargée), 'none' (aucune vitrine sur ce compte) ou 'fail' (réseau / compte non reconnu).
+function loadMyShop() {
+  if (!ctx.loggedIn()) return Promise.resolve('none');
+  if (mineBusy) return mineBusy;
+  mineBusy = (async () => {
+    let r;
+    try { r = await myShop(saved().id); } catch { return 'fail'; }
+    if (!ctx.loggedIn()) return 'fail';
+    if (!r || r.error === 'auth_required') return 'fail';
+    if (r.error === 'not_found') { mineState = 'none'; return 'none'; }
+    if (!r.ok || !validId(r.id)) return 'fail';
+    const s = saved();
+    if (validId(s.id) && s.id !== r.id) return 'fail'; // appareil lié à une autre vitrine : on n'y touche pas
+    mineState = 'ok';
+    const f = ctx.fields;
+    if (!editedSince) {
+      const nm = clean(r.n);
+      keep({ id: r.id, n: nm || s.n });
+      if (nm && !f.n.value) f.n.value = nm.slice(0, 40);
+      if (r.po && !f.po.value) f.po.value = String(r.po);
+      if (r.pm && !f.pm.value) f.pm.value = String(r.pm);
+      ctx.store.set({ n: f.n.value, po: f.po.value, pm: f.pm.value });
+      if (typeof r.p === 'string' && /^data:image\/jpeg;base64,/.test(r.p) && !ctx.getPhotoRaw()) ctx.setPhoto(r.p);
+      fillProducts(r.products);
+      const pr = {};
+      for (const k of ['bn', 'wa', 'ci', 'sl', 'fb', 'ig', 'tt']) pr[k] = typeof r[k] === 'string' ? r[k] : '';
+      keep({ profile: pr });
+      fillProfile(profile());
+      if (Object.values(pr).some(Boolean)) $('xp-box').open = true;
+    } else {
+      keep({ id: r.id });
+    }
+    renderResult();
+    // Page Boutiki déjà publiée ? (facultatif : sans effet si indisponible)
+    publishStatus(r.id, saved().key).then((st) => {
+      if (st && st.exists && typeof st.slug === 'string' && /^[a-z0-9-]{3,40}$/.test(st.slug)) { keep({ bk: st.slug }); renderResult(); }
+    }).catch(() => { /* ignoré */ });
+    return 'ok';
+  })().finally(() => { mineBusy = null; });
+  return mineBusy;
+}
+// Déconnexion : une vitrine connue seulement par le compte (sans clé locale) est retirée de l'appareil ; elle revient à la connexion.
+window.addEventListener('mayapay:logout', () => {
+  mineState = ''; editedSince = false;
+  const s = saved();
+  if (validId(s.id) && !validKey(s.key)) {
+    ctx.store.set({ express: { ...s, id: undefined, n: undefined, products: [], profile: undefined, bk: undefined } });
+    const ul = $('x-lines');
+    if (ul) { ul.replaceChildren(); addRow('', '', false); }
+    fillProfile({});
+    renderResult();
+  }
+});
+
 // Ajoute des produits importés (déjà nettoyés) au catalogue : ignore les doublons (même nom et même prix) et respecte le maximum.
 function importItems(items) {
   const list = $('x-lines');
@@ -209,7 +276,7 @@ const PROFILE_ERR = {
 
 function renderResult() {
   const s = saved();
-  const ok = validId(s.id) && validKey(s.key);
+  const ok = canManage(s);
   $('x-result').hidden = !ok;
   $('x-save-text').textContent = ok ? 'Mettre à jour ma vitrine' : 'Créer ma vitrine';
   if (!ok) return;
@@ -242,7 +309,7 @@ function setupBoutiki() {
   $('x-bk-go').onclick = async () => {
     const s = saved(), msg = $('x-bk-msg');
     msg.textContent = '';
-    if (!validId(s.id) || !validKey(s.key)) return;
+    if (!canManage(s)) return;
     $('x-bk-go').disabled = true;
     try {
       const r = await publishBoutiki(s.id, s.key);
@@ -262,6 +329,7 @@ function render() {
     else addRow('', '', false);
   }
   renderResult();
+  if (ctx.loggedIn() && mineState === '' && !mineBusy) loadMyShop();
 }
 
 function setupVendor() {
@@ -280,11 +348,13 @@ function setupVendor() {
       return;
     }
     const s = saved();
-    if (!validId(s.id) || !validKey(s.key)) { delReset(); keep({ id: undefined, key: undefined }); return renderResult(); }
+    if (!canManage(s)) { delReset(); keep({ id: undefined, key: undefined }); return renderResult(); }
     delBtn.disabled = true;
     try {
       await expressDelete(s.id, s.key);
-      keep({ id: undefined, key: undefined, n: undefined, products: [] });
+      keep({ id: undefined, key: undefined, n: undefined, products: [], profile: undefined, bk: undefined });
+      mineState = 'none'; editedSince = false;
+      fillProfile({});
       $('x-lines').replaceChildren();
       addRow('', '', false);
       sync();
@@ -297,11 +367,11 @@ function setupVendor() {
       delBtn.disabled = false;
     }
   };
-  $('x-add').onclick = () => addRow('', '', true);
-  for (const id of Object.values(PF)) $(id).addEventListener('input', syncProfile);
+  $('x-add').onclick = () => { editedSince = true; addRow('', '', true); };
+  for (const id of Object.values(PF)) $(id).addEventListener('input', () => { editedSince = true; syncProfile(); });
   $('xp-banner-pick').onclick = () => $('xp-banner-file').click();
-  $('xp-banner-del').onclick = () => { keepProfile({ bn: '' }); paintBanner(''); };
-  $('xp-banner-studio').onclick = () => openBannerStudio({ t: clean(ctx.fields.n.value), s: clean($('xp-slogan').value) }, (bn) => { keepProfile({ bn }); paintBanner(bn); });
+  $('xp-banner-del').onclick = () => { editedSince = true; keepProfile({ bn: '' }); paintBanner(''); };
+  $('xp-banner-studio').onclick = () => openBannerStudio({ t: clean(ctx.fields.n.value), s: clean($('xp-slogan').value) }, (bn) => { editedSince = true; keepProfile({ bn }); paintBanner(bn); });
   $('xp-banner-file').addEventListener('change', async (e) => {
     const f = e.target.files && e.target.files[0];
     e.target.value = '';
@@ -309,11 +379,12 @@ function setupVendor() {
     if (!/^image\//.test(f.type)) return ctx.toast('Choisissez une image.');
     try {
       const bn = await ctx.makeBanner(f);
+      editedSince = true;
       keepProfile({ bn });
       paintBanner(bn);
     } catch { ctx.toast('Cette image ne peut pas être utilisée. Essayez une autre image.'); }
   });
-  $('x-lines').addEventListener('input', sync);
+  $('x-lines').addEventListener('input', () => { editedSince = true; sync(); });
   // La touche « Entrée » dans la liste ne doit pas valider le formulaire par erreur.
   $('x-lines').addEventListener('keydown', (e) => { if (e.key === 'Enter') e.preventDefault(); });
   $('x-copy').onclick = async () => ctx.toast((await ctx.copyText($('x-link').value)) ? 'Lien copié.' : 'Copie impossible : sélectionnez le lien à la main.');
@@ -337,14 +408,25 @@ function setupVendor() {
 
     const btn = $('x-save');
     btn.disabled = true;
-    const s = saved();
     try {
+      // Compte connecté : on charge d'abord la vitrine du compte (évite d'écraser la bannière/le profil ou de créer un doublon).
+      if (ctx.loggedIn() && mineState === '') {
+        const st = await loadMyShop();
+        if (st === 'fail') { err.textContent = 'Impossible de charger votre vitrine pour le moment. Vérifiez internet puis réessayez.'; return; }
+        if (st === 'ok' && !editedSince) { err.textContent = 'Votre vitrine existante vient d’être chargée. Vérifiez-la, puis touchez de nouveau « Mettre à jour ma vitrine ».'; return; }
+      }
+      const s = saved();
       const r = await expressSave({ id: s.id, key: s.key, n, po, pm, ph: ctx.getPhoto(), products: items.map(({ ph, ...r }) => (ph ? { ...r, i: ph } : r)) });
-      if (!r || !validId(r.id) || !validKey(r.key)) throw new Error('bad response');
-      keep({ id: r.id, key: r.key, n, products: items.map((i) => ({ n: i.n, p: String(i.p), ph: i.ph || '' })) });
+      if (!r || !validId(r.id)) throw new Error('bad response');
+      // Propriétaire connecté sans clé locale : le serveur renvoie une clé vide — on ne touche jamais à la clé locale dans ce cas.
+      if (!validKey(r.key) && !(s.id && ctx.loggedIn())) throw new Error('bad response');
+      const patch = { id: r.id, n, products: items.map((i) => ({ n: i.n, p: String(i.p), ph: i.ph || '' })) };
+      if (validKey(r.key)) patch.key = r.key;
+      keep(patch);
+      editedSince = false;
       let profileErr = '';
       try {
-        await expressProfileSave({ id: r.id, key: r.key, ...readProfile() });
+        await expressProfileSave({ id: r.id, key: validKey(r.key) ? r.key : saved().key, ...readProfile() });
       } catch (pe) {
         profileErr = PROFILE_ERR[pe && pe.code] || 'Le profil de la vitrine n’a pas pu être enregistré. Réessayez.';
       }
@@ -585,7 +667,7 @@ async function refreshOrders(s) {
 
 export function openOrders() {
   const s = saved();
-  if (!validId(s.id) || !validKey(s.key)) { location.hash = '#/'; return; }
+  if (!canManage(s)) { location.hash = '#/'; return; }
   document.title = 'Mes commandes – MAYA-PAY';
   ordersSig = '';
   $('o-list').replaceChildren();

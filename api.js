@@ -80,15 +80,19 @@ export const expressSave = (v) => rpc('mayapay_express_save', { p_id: v.id || nu
 // Page publique du client : nom, photo, opérateurs, produits (jamais les numéros du vendeur).
 export const expressGet = (id) => rpc('mayapay_express_get', { p_id: id });
 // Profil de la vitrine (bannière, WhatsApp, ville, slogan, réseaux) : réservé au propriétaire (id + clé), vérifié et normalisé par le serveur.
-export const expressProfileSave = (v) => rpc('mayapay_express_profile_save', { p_id: v.id, p_key: v.key, p_banner: v.bn || null, p_whatsapp: v.wa || null, p_city: v.ci || null, p_slogan: v.sl || null, p_facebook: v.fb || null, p_instagram: v.ig || null, p_tiktok: v.tt || null }, 30000);
+export const expressProfileSave = (v) => rpc('mayapay_express_profile_save', { p_id: v.id, p_key: v.key || null, p_banner: v.bn || null, p_whatsapp: v.wa || null, p_city: v.ci || null, p_slogan: v.sl || null, p_facebook: v.fb || null, p_instagram: v.ig || null, p_tiktok: v.tt || null }, 30000);
 // Suppression définitive de la vitrine, de ses produits et de ses commandes (id + clé privée, vérifiées par le serveur).
-export const expressDelete = (id, key) => rpc('mayapay_express_delete', { p_id: id, p_key: key });
+export const expressDelete = (id, key) => rpc('mayapay_express_delete', { p_id: id, p_key: key || null });
 // Publie (ou met à jour) la vitrine sur Boutiki : crée la page et copie les produits. Erreurs : forbidden, account_required, suspended.
-export const publishBoutiki = (id, key) => rpc('mayapay_publish_boutiki', { p_id: id, p_key: key }, 30000);
+export const publishBoutiki = (id, key) => rpc('mayapay_publish_boutiki', { p_id: id, p_key: key || null }, 30000);
+// Vitrine complète du propriétaire connecté (sans clé secrète) : nom, photo, numéros, profil et produits. Erreurs JSON : auth_required, not_found.
+export const myShop = (id) => rpc('mayapay_my_shop', { p_id: id || null }, 20000);
+// État de publication Boutiki (clé OU propriétaire connecté) : { published, exists, slug, suspended }.
+export const publishStatus = (id, key) => rpc('mayapay_publish_status', { p_id: id, p_key: key || null });
 // Le client valide son panier : le serveur crée un lien de paiement MAYA-PAY (24 h) et retourne son identifiant.
 export const expressOrder = (id, items, buyer, phone) => rpc('mayapay_express_order', { p_id: id, p_items: items, p_buyer: buyer, p_phone: phone }, 30000);
 // Commandes reçues (clé privée de la vitrine), avec l'état du paiement vérifié par SMS.
-export const expressOrders = (id, key) => rpc('mayapay_express_orders', { p_id: id, p_key: key });
+export const expressOrders = (id, key) => rpc('mayapay_express_orders', { p_id: id, p_key: key || null });
 
 // Import d'une boutique Boutiki (infos déjà publiques : nom, numéros, logo). Erreurs renvoyées en JSON : bad_slug, not_found, too_many.
 export const importBoutique = (slug) => rpc('mayapay_import_boutique', { p_slug: slug });

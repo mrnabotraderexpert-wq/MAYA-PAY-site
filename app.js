@@ -562,7 +562,7 @@ function showVendor() {
 
 const cart = setupCart();
 const account = initAccount({ store, show, invalid, toast, route });
-const express = initExpress({ store, fields, show, invalid, toast, copyText, fmtDate, setAvatar, makeThumb, makeBanner, refreshSub, getPhoto: () => safePhoto(vendorPhoto), claim: () => account.claimLocalShop(), report: (t) => account.setReportTarget(t) });
+const express = initExpress({ store, fields, show, invalid, toast, copyText, fmtDate, setAvatar, makeThumb, makeBanner, refreshSub, getPhoto: () => safePhoto(vendorPhoto), claim: () => account.claimLocalShop(), loggedIn, setPhoto: (p) => { vendorPhoto = safePhoto(p); store.set({ photo: vendorPhoto }); renderPhoto(); $('forget').hidden = !(fields.n.value || fields.po.value || fields.pm.value || vendorPhoto); }, getPhotoRaw: () => safePhoto(vendorPhoto), report: (t) => account.setReportTarget(t) });
 
 function setErrors(errors) {
   for (const k of Object.keys(fields)) {
