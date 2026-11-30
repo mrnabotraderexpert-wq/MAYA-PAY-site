@@ -15,6 +15,11 @@ const mk = (tag, cls, text) => {
   return el;
 };
 const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/;
+const IDLE_MS = 3 * 60 * 60 * 1000; // 3 h sans activité (si « Se souvenir de moi » est décoché)
+const TYPO_RE = /@(gmai\.com|gmial\.com|gmal\.com|gnail\.com|gamil\.com|gmail\.co|gmail\.fr|yaho\.com|yahho\.com|hotmial\.com|hotmal\.com|outlok\.com)$/;
+const lsGet = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch { /* stockage indisponible */ } };
+const setRemember = (on) => { lsSet('mayapay.remember', on ? '1' : '0'); lsSet('mayapay.last', String(Date.now())); };
 const clean = (s) => String(s ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim();
 const now = () => Math.floor(Date.now() / 1000);
 
@@ -92,6 +97,42 @@ export async function boot() {
   refreshMenu();
 }
 
+// Le champ de confirmation de l'e-mail doit être tapé à la main : collage, glisser-déposer et saisie automatique refusés.
+function blockPaste(el) {
+  if (!el) return;
+  const stop = (e) => { e.preventDefault(); $('ac-err').textContent = 'Tapez votre adresse e-mail à la main (collage non autorisé).'; };
+  el.addEventListener('paste', stop);
+  el.addEventListener('drop', stop);
+  el.addEventListener('beforeinput', (e) => { if (e.inputType === 'insertFromPaste' || e.inputType === 'insertFromDrop' || e.inputType === 'insertFromYank') stop(e); });
+  el.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'v') stop(e); });
+  el.setAttribute('autocomplete', 'off');
+}
+
+/* ---------- Déconnexion après 3 h d'inactivité (seulement si « Se souvenir de moi » est décoché) ---------- */
+// Les sessions ouvertes avant cette mise à jour n'ont pas de choix enregistré : elles restent ouvertes.
+function idleCheck() {
+  if (lsGet('mayapay.remember') !== '0' || !loggedIn()) return;
+  const last = Number(lsGet('mayapay.last')) || 0;
+  if (!last || Date.now() - last <= IDLE_MS) return;
+  const s = read();
+  write(null);
+  refreshMenu();
+  if (s && s.at) authSignOut(s.at).catch(() => {});
+  window.dispatchEvent(new Event('mayapay:logout'));
+  ctx.toast('Déconnecté après 3 h d’inactivité.');
+  go('#/');
+}
+function startIdleWatch() {
+  let t = 0;
+  const mark = () => { const n = Date.now(); if (n - t > 30000) { t = n; lsSet('mayapay.last', String(n)); } };
+  for (const ev of ['click', 'keydown', 'touchstart', 'scroll']) addEventListener(ev, mark, { passive: true });
+  addEventListener('hashchange', mark);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) idleCheck(); });
+  setInterval(idleCheck, 60000);
+  idleCheck();
+  mark();
+}
+
 // À appeler à chaque changement de page : rafraîchit les interrupteurs si besoin et efface les champs sensibles.
 export function touch() {
   if (Date.now() - flagsAt > 60000) loadFlags();
@@ -105,6 +146,8 @@ export function initAccount(c) {
   setupProfile();
   setupReport();
   refreshMenu();
+  startIdleWatch();
+  blockPaste($('ac-email2'));
   return { boot, open, openReport, setReportTarget, claimLocalShop, touch, gated, loggedIn, flags: getFlags };
 }
 
@@ -130,6 +173,9 @@ function renderForm(m) {
   $('ac-f-email').hidden = mode === 'reset';
   $('ac-f-pass').hidden = !t.pass;
   $('ac-f-terms').hidden = mode !== 'signup';
+  $('ac-f-email2').hidden = mode !== 'signup';
+  $('ac-f-remember').hidden = mode !== 'login';
+  $('ac-email2').value = '';
   $('ac-terms').checked = false;
   $('ac-f-pass2').hidden = !t.pass2;
   $('ac-pass').autocomplete = t.auto;
@@ -195,6 +241,10 @@ function setupForm() {
     const pass = $('ac-pass').value;
     const pass2 = $('ac-pass2').value;
     if (mode !== 'reset' && !EMAIL_RE.test(email)) { err.textContent = 'Saisissez une adresse e-mail valide.'; return $('ac-email').focus(); }
+    if (mode === 'signup') {
+      if (TYPO_RE.test(email)) { err.textContent = 'Vérifiez votre adresse e-mail : faute de frappe probable (ex. gmail.com).'; return $('ac-email').focus(); }
+      if (clean($('ac-email2').value).toLowerCase() !== email) { err.textContent = 'Les deux adresses e-mail sont différentes.'; return $('ac-email2').focus(); }
+    }
     if (mode === 'login' && !pass) { err.textContent = 'Saisissez votre mot de passe.'; return $('ac-pass').focus(); }
     if ((mode === 'signup' || mode === 'reset') && (pass.length < 8 || pass.length > 72)) { err.textContent = 'Le mot de passe doit contenir de 8 à 72 caractères.'; return $('ac-pass').focus(); }
     if ((mode === 'signup' || mode === 'reset') && pass !== pass2) { err.textContent = 'Les deux mots de passe sont différents.'; return $('ac-pass2').focus(); }
@@ -205,11 +255,12 @@ function setupForm() {
       if (mode === 'login') {
         const r = await authSignIn(email, pass);
         write(toSession(r, email));
+        setRemember($('ac-remember').checked);
         ctx.toast('Connecté.');
         await afterAuth();
       } else if (mode === 'signup') {
         const r = await authSignUp(email, pass, redirectUrl());
-        if (r && r.access_token) { write(toSession(r, email)); ctx.toast('Compte créé.'); await afterAuth(); }
+        if (r && r.access_token) { write(toSession(r, email)); setRemember(true); ctx.toast('Compte créé.'); await afterAuth(); }
         else { note.textContent = 'Compte créé. Un e-mail de confirmation vient de vous être envoyé : ouvrez le lien qu’il contient, puis connectez-vous.'; note.hidden = false; renderNoteOnly(); }
       } else if (mode === 'forgot') {
         await authRecover(email, redirectUrl()).catch((x) => { if (x && x.status === 429) throw x; });
@@ -235,7 +286,7 @@ function setupForm() {
 }
 // Après l'inscription sans session (e-mail à confirmer) : on masque les champs et on propose d'aller à la connexion.
 function renderNoteOnly() {
-  for (const id of ['ac-f-email', 'ac-f-pass', 'ac-f-pass2', 'ac-f-terms', 'ac-submit']) $(id).hidden = true;
+  for (const id of ['ac-f-email', 'ac-f-email2', 'ac-f-remember', 'ac-f-pass', 'ac-f-pass2', 'ac-f-terms', 'ac-submit']) $(id).hidden = true;
   const box = $('ac-links');
   box.replaceChildren();
   const b = mk('button', 'auth-link', 'Aller à la connexion');
